@@ -603,8 +603,6 @@ const FOODS = [
   ["Dulce de leche","dulce",315,6.8,55,7.5,"1 cda (20 g)",20],
   ["Azúcar","dulce",400,0,100,0,"1 cdita (5 g)",5],
   ["Miel","dulce",304,0.3,82,0,"1 cda (21 g)",21],
-  ["Medialuna","dulce",420,7.5,50,21,"1 medialuna (40 g)",40],
-  ["Alfajor","dulce",450,6,64,19,"1 alfajor (50 g)",50],
   ["Chocolate con leche","dulce",535,7.6,59,30,"3 cuadraditos (25 g)",25],
   ["Empanada de carne","comida",280,10,25,15,"1 empanada (100 g)",100],
   ["Pizza de muzzarella","comida",250,11,28,10,"1 porción (120 g)",120],
@@ -616,9 +614,60 @@ const FOODS = [
   ["Vino tinto","bebida",85,0.1,2.6,0,"1 copa (150 ml)",150,"ml"],
 ].map(a=>({name:a[0],cat:a[1],kcal:a[2],p:a[3],c:a[4],f:a[5],portion:a[6],pg:a[7],unit:a[8]||"g"}));
 
+/* ---------- Productos argentinos (valores por unidad, de etiqueta o tablas argentinas) ----------
+   [nombre, categoría, kcal, prot, carbos, grasas, gramos de la porción, unidad singular, plural, unidades por porción, gramos del paquete, nota]
+   La nota "aprox." marca valores estimados (facturas de panadería: cada una es distinta). */
+const AR_ITEMS = [
+ // Galletitas
+ ["Chocolinas (Bagley)","dulce",149,3,22,5.5,33,"galletita","galletitas",5,170],
+ ["Oreo","dulce",162,1.4,24,6.7,34,"galletita","galletitas",3,117],
+ ["Pepitos","dulce",147,1.8,19,7.2,30,"galletita","galletitas",3,119,"aprox."],
+ ["Rumba (Bagley)","dulce",130,2,19,5,28,"galletita","galletitas",2,112],
+ ["Toddy galletitas con chips","dulce",143,2,19,6.8,30,"galletita","galletitas",3,180],
+ ["Criollitas","cereal",131,3.4,21,4,30,"galletita","galletitas",8,100],
+ ["Express (crackers)","cereal",132,3.3,21,4,30,"galletita","galletitas",8,101,"aprox."],
+ ["Opera (obleas)","dulce",150,1.5,20,7.5,30,"oblea","obleas",3,55,"aprox."],
+ // Alfajores
+ ["Alfajor Jorgito negro","dulce",220,3.1,31,8.9,55,"alfajor","alfajores",1],
+ ["Alfajor Jorgito blanco","dulce",180,3.1,30,5.5,50,"alfajor","alfajores",1],
+ ["Alfajor Guaymallén dulce de leche negro","dulce",152,2,23,5.5,38,"alfajor","alfajores",1],
+ ["Alfajor Guaymallén dulce de leche blanco","dulce",161,2,25,6,38,"alfajor","alfajores",1],
+ ["Alfajor Guaymallén membrillo","dulce",160,1.5,27,5,38,"alfajor","alfajores",1],
+ ["Alfajor Havanna chocolate","dulce",206,3,28,9,55,"alfajor","alfajores",1],
+ ["Alfajor Havanna frutal","dulce",139,1.5,27,3,40,"alfajor","alfajores",1,0,"aprox."],
+ ["Alfajor Fantoche triple chocolate","dulce",397,4.5,64,13,85,"alfajor","alfajores",1],
+ ["Alfajor Fantoche triple blanco","dulce",294,4.3,49,9,85,"alfajor","alfajores",1],
+ ["Alfajor Fantoche mini","dulce",95,1.2,13,4.2,25,"alfajor","alfajores",1],
+ ["Alfajor Terrabusi triple torta","dulce",272,3.5,38,12,70,"alfajor","alfajores",1],
+ ["Alfajor Terrabusi glaseado","dulce",174,2,27,6.5,38,"alfajor","alfajores",1],
+ ["Alfajor Tofi triple","dulce",290,5.1,44,10,73,"alfajor","alfajores",1],
+ ["Alfajor Cachafaz chocolate","dulce",244,3.5,33,11,60,"alfajor","alfajores",1],
+ // Facturas (estudio de Ingeniería en Alimentos de UADE; macros estimados)
+ ["Medialuna de manteca","dulce",138,2.4,16.6,6.9,35,"medialuna","medialunas",1],
+ ["Medialuna de grasa","dulce",125,2.2,15,6.3,32,"medialuna","medialunas",1],
+ ["Bola de fraile con dulce de leche","dulce",237,4,32,10.5,65,"bola de fraile","bolas de fraile",1],
+ ["Bola de fraile con crema pastelera","dulce",225,4.3,29,10.3,65,"bola de fraile","bolas de fraile",1,0,"aprox."],
+ ["Bola de fraile sin relleno","dulce",185,3.5,23,8.7,50,"bola de fraile","bolas de fraile",1],
+ ["Factura de hojaldre con dulce de leche","dulce",184,2.5,21,10,45,"factura","facturas",1],
+ ["Factura con membrillo","dulce",179,2.6,24,8,45,"factura","facturas",1],
+ ["Vigilante con crema pastelera","dulce",190,3.3,25,8.5,50,"vigilante","vigilantes",1,0,"aprox."],
+ ["Cañoncito de dulce de leche","dulce",200,2.8,23,11,50,"cañoncito","cañoncitos",1,0,"aprox."],
+ ["Tortita negra","dulce",170,2.6,24,7,45,"tortita","tortitas",1,0,"aprox."],
+ ["Sacramento","dulce",150,2.5,19,7,40,"sacramento","sacramentos",1,0,"aprox."],
+ ["Palmerita","dulce",150,1.8,17,8.4,30,"palmerita","palmeritas",1,0,"aprox."],
+ ["Churro simple","dulce",119,1.5,13,6.8,30,"churro","churros",1],
+ ["Churro relleno de dulce de leche","dulce",166,2.5,21,8,42,"churro","churros",1],
+ ["Tostada de pan con manteca y mermelada","comida",204,3.5,30,7.8,60,"tostada","tostadas",1],
+];
+for(const a of AR_ITEMS){ const [name,cat,kc,pp,cc,ff,g,u1,u2,n,pkg,note]=a; const k=100/g;
+  FOODS.push({name,cat,kcal:+(kc*k).toFixed(1),p:+(pp*k).toFixed(1),c:+(cc*k).toFixed(1),f:+(ff*k).toFixed(1),
+    portion:`${n} ${n===1?u1:u2} (${g} g)`,pg:g,unit:"g",ug:g/n,u:[u1,u2],pkg:pkg||0,note:note||"",ar:true,bake:/medialuna|fraile|factura|vigilante|cañoncito|tortita|sacramento|palmerita|churro/i.test(name)}); }
+const SIZES=[["chica",0.75],["mediana",1],["grande",1.35]];
+
 const MEALS = [["desayuno","Desayuno"],["almuerzo","Almuerzo"],["cena","Cena"],["postre","Postre"]];
 const LEGACY_MEALS = [["merienda","Merienda"],["snack","Colaciones"]];
-const ACTIVITY = [[1.2,"Sedentario (poco o nada de ejercicio)"],[1.375,"Liviano (1–3 entrenamientos/semana)"],[1.55,"Moderado (3–5 entrenamientos/semana)"],[1.725,"Alto (6–7 entrenamientos/semana)"],[1.9,"Muy alto (entrenamiento + trabajo físico)"]];
+const ACTIVITY = [[1.2,"Sedentario: trabajo sentado, menos de 5.000 pasos, sin entrenar"],[1.375,"Liviano: 5.000–7.500 pasos o 1–3 entrenamientos/semana"],[1.55,"Moderado: 7.500–10.000 pasos + 3–5 entrenamientos/semana"],[1.725,"Alto: más de 10.000 pasos + 6–7 entrenamientos/semana"],[1.9,"Muy alto: trabajo físico pesado + entrenamiento"]];
+const PACE = {suave:[0.10,"Suave (−10%)"],moderado:[0.15,"Moderado (−15%)"],rapido:[0.20,"Rápido (−20%)"]};
 const DEFAULT_PROFILE = {closeOn:true,configured:false,sex:"m",age:"",weight:"",height:"",activity:1.375,goal:"mantener",kcal:2000,protein:110,carbs:240,fat:65,stepsGoal:10000,restSec:120};
 const STEPS_SINCE = "2026-11-25";
 const ROUTINE_SUGG = ["Pollo","Carne roja","Pescado","Atún","Huevo","Legumbres","Queso","Yogur","Arroz","Papa","Batata","Avena","Verduras de hoja","Brócoli","Tomate","Zapallo","Banana","Manzana","Frutillas","Palta","Frutos secos"];
@@ -713,7 +762,7 @@ function walkOf(s){return (days[s]&&+days[s].steps)||0;}
 function bikeOf(s){return (days[s]&&+days[s].bike)||0;}
 function stepsOf(s){return walkOf(s)+bikeOf(s)*BIKE_STEPS;}
 function stepsOk(s){return stepsGoal()>0&&stepsOf(s)>=stepsGoal();}
-function bmrNow(){const w=+String(profile.weight).replace(",",".")||0,a=+profile.age||0;let h=+String(profile.height).replace(",",".")||0;if(h>0&&h<3)h*=100;if(!(w>0&&h>0&&a>0))return 0;return 10*w+6.25*h-5*a+(profile.sex==="m"?5:-161);}
+function bmrNow(){const g=calcGoals(profile);return g?g.bmr:0;}
 function burnOf(s){
   const w=+String(profile.weight).replace(",",".")||72; const d=days[s]||{};
   const steps=+d.steps||0; const stepK=steps*w*0.0006; const bike=+d.bike||0; const bikeK=bike*BIKE_STEPS*w*0.0006;
@@ -1743,7 +1792,7 @@ function drawResults(qs){
     if(rec.length) html+=`<div class="section-label">Recientes · un toque y se agrega</div>`+rec.map((e,i)=>`<button class="row" data-rec="${i}"><div class="info"><div class="name">${esc(e.name)}</div><div class="meta">${esc(e.amount||"")}</div></div><span class="kcal num">${r0(e.kcal)} kcal</span></button>`).join("");
     html+=`<div class="section-label">Alimentos</div>`;
   }
-  const list=n?FOODS.filter(f=>norm(f.name).includes(n)):FOODS;
+  const words=n.split(/\s+/).filter(Boolean); const list=n?FOODS.filter(f=>{const nm=norm(f.name);return words.every(w=>nm.includes(w));}):FOODS;
   html+=list.map(f=>`<button class="row" data-food="${FOODS.indexOf(f)}"><div class="info"><div class="name">${esc(f.name)}</div><div class="meta">${esc(f.portion)}</div></div><span class="kcal num">${r0(f.kcal*f.pg/100)} kcal</span></button>`).join("");
   if(n&&!list.length) html+=`<p class="muted" style="padding:10px 4px">No lo encontré en la lista. Probá en <b>Foto / IA</b> describiéndolo, o armalo en <b>Armar plato</b>.</p>`;
   out.innerHTML=html;
@@ -1756,20 +1805,30 @@ function renderAmount(food){
   const b=$("addBody");
   b.innerHTML=`<button class="chip" id="back" style="margin-bottom:12px">‹ Volver</button>
     <h4 style="margin:0 0 4px;font-size:17px">${esc(food.name)}</h4>
-    <p class="muted" style="margin:0 0 12px">Por 100 ${food.unit}: ${food.kcal} kcal · P ${food.p} · C ${food.c} · G ${food.f}</p>
+    <p class="muted" style="margin:0 0 12px">${food.ug?`1 ${food.u[0]}: ${r0(food.kcal*food.ug/100)} kcal · P ${r1(food.p*food.ug/100).toLocaleString("es-AR")} · C ${r1(food.c*food.ug/100).toLocaleString("es-AR")} · G ${r1(food.f*food.ug/100).toLocaleString("es-AR")}${food.pkg?` · paquete de ${food.pkg} g: <b>${fmt(food.kcal*food.pkg/100)} kcal</b>`:""}`:`Por 100 ${food.unit}: ${food.kcal} kcal · P ${food.p} · C ${food.c} · G ${food.f}`}${food.note?` <span title="Valor estimado">(${food.note})</span>`:""}</p>
     <div class="chips" id="portions">
-      <button class="chip" data-m="0.5">½ porción</button><button class="chip on" data-m="1">${esc(food.portion)}</button><button class="chip" data-m="1.5">1½</button><button class="chip" data-m="2">2 porciones</button>
+      ${food.ug?[1,2,3,4,5,6].map(n=>`<button class="chip${n*food.ug===food.pg?" on":""}" data-n="${n}" data-g="${r1(n*food.ug)}" data-lab="${n} ${n===1?food.u[0]:food.u[1]}">${n} ${n===1?food.u[0]:food.u[1]}</button>`).join("")+(food.pkg?`<button class="chip" data-g="${food.pkg}" data-lab="1 paquete entero">Paquete entero</button><button class="chip" data-g="${food.pkg/2}" data-lab="½ paquete">½ paquete</button>`:"")
+      :`<button class="chip" data-m="0.5">½ porción</button><button class="chip on" data-m="1">${esc(food.portion)}</button><button class="chip" data-m="1.5">1½</button><button class="chip" data-m="2">2 porciones</button>`}
     </div>
+    ${food.bake?`<div class="section-label" style="margin-top:4px">Tamaño (a ojo)</div><div class="chips" id="sizes">${SIZES.map(([k,m])=>`<button class="chip${m===1?" on":""}" data-sz="${m}" data-szl="${k}">${k[0].toUpperCase()+k.slice(1)} <span class="muted" style="font-weight:500">≈${r0(food.ug*m)} g</span></button>`).join("")}</div>
+    <p class="muted" style="margin:-4px 0 10px;font-size:12.5px">Mediana = la típica de panadería. Si tenés balanza, pesala y poné los gramos abajo: es lo más preciso.</p>`:""}
     <label class="field"><span>Cantidad (${food.unit})</span><input class="input num" id="grams" type="number" inputmode="decimal" min="1" value="${food.pg}"></label>
     <div class="preview num" id="amtPrev"></div>
     ${mealPicker()}
     <label class="checkline"><input type="checkbox" id="aSave"> Guardar también en Mi menú</label>
     <button class="btn" id="addFood">Agregar</button>`;
-  const calc=()=>{const g=+$("grams").value||0;const k=g/100;return {name:food.name,amount:`${r0(g)} ${food.unit}`,kcal:food.kcal*k,p:food.p*k,c:food.c*k,f:food.f*k,cat:food.cat,g};};
+  let curN=food.ug?Math.round(food.pg/food.ug):0, sz=1, szl="mediana";
+  const unitLab=()=>`${curN} ${curN===1?food.u[0]:food.u[1]}${food.bake&&sz!==1?`, tamaño ${szl==="chica"?"chico":"grande"}`:""}`;
+  let lab=food.ug?unitLab():"";
+  const calc=()=>{const g=+$("grams").value||0;const k=g/100;return {name:food.name,amount:lab?`${lab} (${r0(g)} g)`:`${r0(g)} ${food.unit}`,kcal:food.kcal*k,p:food.p*k,c:food.c*k,f:food.f*k,cat:food.cat,g};};
   const upd=()=>{const x=calc();$("amtPrev").innerHTML=`<div><b>${r0(x.kcal)}</b><span>kcal</span></div><div><b>${r0(x.p)}</b><span>proteína</span></div><div><b>${r0(x.c)}</b><span>carbos</span></div><div><b>${r0(x.f)}</b><span>grasas</span></div>`;};
   upd(); bindMealPicker();
-  $("grams").oninput=()=>{document.querySelectorAll("#portions .chip").forEach(c=>c.classList.remove("on"));upd();};
-  $("portions").onclick=e=>{const c=e.target.closest("[data-m]");if(!c)return;document.querySelectorAll("#portions .chip").forEach(x=>x.classList.toggle("on",x===c));$("grams").value=r0(food.pg*+c.dataset.m);upd();};
+  $("grams").oninput=()=>{lab="";document.querySelectorAll("#portions .chip").forEach(c=>c.classList.remove("on"));upd();};
+  $("portions").onclick=e=>{const c=e.target.closest("[data-m],[data-g]");if(!c)return;document.querySelectorAll("#portions .chip").forEach(x=>x.classList.toggle("on",x===c));
+    if(c.dataset.n){curN=+c.dataset.n;$("grams").value=r0(curN*food.ug*sz);lab=unitLab();}else if(c.dataset.g){curN=0;$("grams").value=c.dataset.g;lab=c.dataset.lab;}else{curN=0;$("grams").value=r0(food.pg*+c.dataset.m);lab="";} upd();};
+  if($("sizes")) $("sizes").onclick=e=>{const c=e.target.closest("[data-sz]");if(!c)return;$("sizes").querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",x===c));sz=+c.dataset.sz;szl=c.dataset.szl;
+    if(!curN){curN=Math.max(1,Math.round((+$("grams").value||food.ug)/food.ug));document.querySelectorAll("#portions .chip").forEach(x=>x.classList.toggle("on",+x.dataset.n===curN));}
+    $("grams").value=r0(curN*food.ug*sz);lab=unitLab();upd();};
   $("back").onclick=renderSearch;
   $("addFood").onclick=()=>{const x=calc(); if(x.g<=0) return; if($("aSave").checked) saveFav(x,true);
     addEntries(addMeal,[x]); closeSheet(); toast(`Agregaste ${food.name}`);};
@@ -2481,20 +2540,24 @@ function calcGoals(p){
   const w=+String(p.weight).replace(",","."),a=+p.age; let h=+String(p.height).replace(",",".");
   if(h>0&&h<3) h=h*100; // si la escribieron en metros (1.68)
   if(!(w>0&&h>0&&a>0)) return null;
-  const bmr=10*w+6.25*h-5*a+(p.sex==="m"?5:-161);
+  const bf=+String(p.bodyFat||"").replace(",",".");
+  const useKatch=bf>=4&&bf<=60;
+  const bmr=useKatch?370+21.6*w*(1-bf/100):10*w+6.25*h-5*a+(p.sex==="m"?5:-161);
   const tdee=bmr*(+p.activity||1.2);
-  const adj={perder:-0.15,mantener:0,ganar:0.10}[p.goal]||0;
+  const adj=p.goal==="perder"?-((PACE[p.pace]||PACE.moderado)[0]):p.goal==="ganar"?0.10:0;
   let kcal=Math.round(tdee*(1+adj)/10)*10;
-  kcal=Math.max(kcal,p.sex==="m"?1500:1200);
+  const floor=Math.max(p.sex==="m"?1500:1200,Math.round(bmr/10)*10);
+  const floored=kcal<floor; kcal=Math.max(kcal,floor);
+  const weekKg=(kcal-tdee)*7/7700;
   const protein=Math.round(w*(p.goal==="mantener"?1.6:1.8));
   const fat=Math.round(kcal*0.28/9);
   const carbs=Math.max(0,Math.round((kcal-protein*4-fat*9)/4));
-  return {bmr:Math.round(bmr),tdee:Math.round(tdee),kcal,protein,carbs,fat};
+  return {bmr:Math.round(bmr),tdee:Math.round(tdee),kcal,protein,carbs,fat,formula:useKatch?"Katch-McArdle, con tu % de grasa":"Mifflin-St Jeor",weekKg,floored};
 }
 function openSettings(){
   const p=profile;
   openSheet("Tope de calorías",`
-    <p class="muted" style="margin:0 0 12px">Con tus datos calculo cuántas calorías gastás por día (fórmula Mifflin-St Jeor) y te sugiero un tope diario para no pasarte. Después lo podés ajustar a mano.</p>
+    <p class="muted" style="margin:0 0 12px">Uso el mismo método que usan los nutricionistas: la fórmula <b>Mifflin-St Jeor</b> (la más precisa en adultos según la Academia de Nutrición y Dietética de EE.UU.) o, si cargás tu % de grasa, <b>Katch-McArdle</b>. Después multiplico por tu nivel de actividad y aplico el déficit o superávit. Es una estimación (±10%): si en 3–4 semanas tu peso promedio no se mueve como esperás, ajustá el tope 100–150 kcal.</p>
     <div class="section-label" style="margin-top:0">Sexo</div>
     <div class="chips" id="sSex"><button class="chip${p.sex==="m"?" on":""}" data-v="m">Hombre</button><button class="chip${p.sex==="f"?" on":""}" data-v="f">Mujer</button></div>
     <div class="grid3">
@@ -2502,9 +2565,11 @@ function openSettings(){
       <label class="field"><span>Peso (kg)</span><input class="input num" id="sW" type="text" inputmode="decimal" placeholder="72" value="${esc(p.weight)}"></label>
       <label class="field"><span>Altura (cm)</span><input class="input num" id="sH" type="text" inputmode="decimal" placeholder="168" value="${esc(p.height)}"></label>
     </div>
-    <label class="field"><span>Actividad</span><select class="input" id="sAct">${ACTIVITY.map(([v,l])=>`<option value="${v}"${+p.activity===v?" selected":""}>${l}</option>`).join("")}</select></label>
+    <label class="field"><span>% de grasa corporal (opcional: si lo sabés por una balanza de bioimpedancia o un nutricionista, el cálculo es más preciso)</span><input class="input num" id="sBF" type="text" inputmode="decimal" placeholder="Ej.: 18" value="${esc(p.bodyFat||"")}"></label>
+    <label class="field"><span>Actividad (contá tus pasos y tus entrenamientos)</span><select class="input" id="sAct">${ACTIVITY.map(([v,l])=>`<option value="${v}"${+p.activity===v?" selected":""}>${l}</option>`).join("")}</select></label>
     <div class="section-label" style="margin-top:0">Objetivo</div>
     <div class="chips" id="sGoal">${[["perder","Bajar grasa"],["mantener","Mantener"],["ganar","Ganar músculo"]].map(([v,l])=>`<button class="chip${p.goal===v?" on":""}" data-v="${v}">${l}</button>`).join("")}</div>
+    <div class="chips" id="sPace" style="margin-top:8px"${p.goal==="perder"?"":" hidden"}>${Object.entries(PACE).map(([v,[,l]])=>`<button class="chip${(p.pace||"moderado")===v?" on":""}" data-v="${v}">${l}</button>`).join("")}</div>
     <div class="goal-out num" id="sOut"></div>
     <div class="section-label">Tope de calorías y metas de macros (editable)</div>
     <div class="grid4">
@@ -2533,17 +2598,19 @@ function openSettings(){
   bindBackup(); bindReset();
   if($("logoutBtn")) $("logoutBtn").onclick=async()=>{ saveLocal(); try{ if(fbRoot) fbRoot.off(); await firebase.auth().signOut(); }catch(e){} try{sessionStorage.removeItem("cc-skip");}catch(e){} location.reload(); };
   if($("loginFromSettings")) $("loginFromSettings").onclick=()=>{ try{sessionStorage.removeItem("cc-skip");}catch(e){} closeSheet(); showLogin(); };
-  let sex=p.sex, goal=p.goal;
-  const read=()=>{let h=+String($("sH").value).replace(",",".");if(h>0&&h<3)h=Math.round(h*100);return {sex,goal,age:+$("sAge").value,weight:+String($("sW").value).replace(",","."),height:h,activity:+$("sAct").value};};
+  let sex=p.sex, goal=p.goal, pace=p.pace||"moderado";
+  const read=()=>{let h=+String($("sH").value).replace(",",".");if(h>0&&h<3)h=Math.round(h*100);return {sex,goal,pace,bodyFat:String($("sBF").value).trim(),age:+$("sAge").value,weight:+String($("sW").value).replace(",","."),height:h,activity:+$("sAct").value};};
   const upd=(fill)=>{const g=calcGoals(read());
     if(!g){$("sOut").textContent="Completá edad, peso y altura.";return;}
-    const adjTxt={perder:"con un déficit moderado (−15%)",mantener:"para mantener tu peso",ganar:"con un superávit moderado (+10%)"}[goal];
-    $("sOut").innerHTML=`Gastás aprox. <b>${fmt(g.tdee)} kcal/día</b> (metabolismo basal ${fmt(g.bmr)}).<br>Tope sugerido ${adjTxt}: <b>${fmt(g.kcal)} kcal</b> · ${g.protein} g proteína · ${g.carbs} g carbos · ${g.fat} g grasas.`;
+    const adjTxt={perder:`con un déficit ${PACE[pace][1].toLowerCase()}`,mantener:"para mantener tu peso",ganar:"con un superávit moderado (+10%)"}[goal];
+    const wk=Math.abs(g.weekKg); const wkTxt=goal==="mantener"?"":goal==="perder"?`<br>Ritmo esperado: <b>≈ ${wk.toFixed(2).replace(".",",")} kg menos por semana</b>${wk>0.8?" (rápido: cuidá la proteína y el entrenamiento para no perder músculo)":""}.`:`<br>Ritmo esperado: ≈ ${wk.toFixed(2).replace(".",",")} kg más por semana.`;
+    $("sOut").innerHTML=`<b>1. Metabolismo basal:</b> ${fmt(g.bmr)} kcal (fórmula ${g.formula}).<br><b>2. Gasto total del día:</b> ${fmt(g.tdee)} kcal (basal × ${String(+$("sAct").value).replace(".",",")} por tu actividad).<br><b>3. Tope sugerido</b> ${adjTxt}: <b>${fmt(g.kcal)} kcal</b>${g.floored?" (lo subí para que no baje de tu metabolismo basal: comer menos que eso no es recomendable)":""}.${wkTxt}<br><b>Macros:</b> ${g.protein} g proteína (${goal==="mantener"?"1,6":"1,8"} g por kg) · ${g.fat} g grasas (28%) · ${g.carbs} g carbos (el resto).`;
     if(fill){$("gK").value=g.kcal;$("gP").value=g.protein;$("gC").value=g.carbs;$("gF").value=g.fat;}};
   upd(!p.configured);
-  ["sAge","sW","sH","sAct"].forEach(i=>$(i).oninput=()=>upd(true));
+  ["sAge","sW","sH","sAct","sBF"].forEach(i=>$(i).oninput=()=>upd(true));
+  $("sPace").onclick=e=>{const c=e.target.closest("[data-v]");if(!c)return;pace=c.dataset.v;$("sPace").querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",x===c));upd(true);};
   $("sSex").onclick=e=>{const c=e.target.closest("[data-v]");if(!c)return;sex=c.dataset.v;$("sSex").querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",x===c));upd(true);};
-  $("sGoal").onclick=e=>{const c=e.target.closest("[data-v]");if(!c)return;goal=c.dataset.v;$("sGoal").querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",x===c));upd(true);};
+  $("sGoal").onclick=e=>{const c=e.target.closest("[data-v]");if(!c)return;goal=c.dataset.v;$("sGoal").querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",x===c));$("sPace").hidden=goal!=="perder";upd(true);};
   $("sSave").onclick=()=>{
     const r=read(); const k=+$("gK").value;
     if(!(k>=800)){toast("Revisá el tope de calorías");return;}
