@@ -288,6 +288,8 @@
   .fxrow{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:6px;align-items:center;width:100%;border:0;background:none;padding:9px 6px;border-top:1px solid var(--line);font:inherit;font-size:14.5px;text-align:right;border-radius:8px}
   .fxrow .fxn{text-align:left;font-weight:600}.fxrow.on{background:var(--green-2)}
   .fxhead{font-size:12px;color:var(--muted);border-top:0;padding-bottom:2px}
+  .movebox{background:#f8f6f0;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:13.5px;line-height:1.45}
+  .movebox .chips{margin-bottom:0}
   .cardbox{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:10px}
   .cardrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
   .cardrow small{display:block;color:var(--muted);font-size:12px}
@@ -847,7 +849,7 @@ function persistProfile(){ if(remote()) queueWrite("profile",{type:"profile",...
 function persistTasks(){ if(remote()) queueWrite("tasks",{type:"tasks",...clone(T)}); else saveLocal(); }
 function persistRecipes(){ if(remote()) queueWrite("recipes",{type:"recipes",items:clone(recipes)}); else saveLocal(); }
 function persistRoutine(){ if(remote()) queueWrite("routine",{type:"routine",...clone(routine)}); else saveLocal(); }
-function persistWorkout(){ if(remote()) queueWrite("workout",{type:"workout",tpl:workout.tpl||0,days:clone(workout.days)}); else saveLocal(); }
+function persistWorkout(){ if(remote()) queueWrite("workout",{type:"workout",tpl:workout.tpl||0,days:clone(workout.days),moves:clone(workout.moves||{})}); else saveLocal(); }
 function persistTrain(d){
   trainDirty.add(d); clearTimeout(trainTimers[d]);
   trainTimers[d]=setTimeout(()=>{
@@ -1000,7 +1002,7 @@ function applyRemote(docs){
     if(nf) favs=nf;
     if(nr) recipes=nr;
     if(nwo){
-      workout={tpl:nwo.tpl||0,days:nwo.days||[]};
+      workout={tpl:nwo.tpl||0,days:nwo.days||[],moves:nwo.moves||{}};
       // Si el dueño tenía los días vacíos, se carga su rutina armada.
       if(isOwnerUser&&workout.tpl!==TPL_V&&!workout.days.some(d=>(d.exercises||[]).length)){ workout=clone(DEFAULT_WORKOUT); persistWorkout(); }
     }
@@ -1017,7 +1019,7 @@ function normalizeAll(){
   for(const t of T.daily){ if(t.days&&!Array.isArray(t.days)) t.days=Object.values(t.days); }
   favs=favs||[]; recipes=(recipes||[]).map(r=>({...r,ingredients:r.ingredients||[],steps:r.steps||[]}));
   routine={foods:[],rules:"",...routine}; routine.foods=routine.foods||[];
-  workout={days:[],...workout}; workout.days=(workout.days||[]).map(d=>({...d,exercises:d.exercises||[],...(d.wdays&&!Array.isArray(d.wdays)?{wdays:Object.values(d.wdays)}:{})}));
+  workout={days:[],moves:{},...workout}; workout.moves=workout.moves||{}; workout.days=(workout.days||[]).map(d=>({...d,exercises:d.exercises||[],...(d.wdays&&!Array.isArray(d.wdays)?{wdays:Object.values(d.wdays)}:{})}));
   for(const k of Object.keys(days)){const d=days[k];d.entries=d.entries||[];d.done=d.done||[];}
   for(const k of Object.keys(weeks)){weeks[k].counts=weeks[k].counts||{};}
   for(const k of Object.keys(trains)){const t=trains[k];t.ex=(t.ex||[]).map(e=>({...e,sets:e.sets||[]}));}
@@ -1126,8 +1128,9 @@ function renderHoy(){
   const tm=$("trainMini");
   if(workout.days.length){
     tm.hidden=false; const s=trains[current]; const st=s?sessionStats(s):null;
-    tm.innerHTML=s&&st.sets?`<div class="card-head"><h2>Entrenamiento</h2><span class="num">✅ registrado</span></div><p class="muted" style="margin:0">${esc(s.dayName)} · ${st.sets} ${st.sets===1?"serie":"series"}${st.vol?` · ${fmt(st.vol)} kg de volumen`:""}${st.prs?` · ${st.prs} ${st.prs===1?"récord":"récords"} 🏆`:""}</p><button class="add-btn" data-gotrain="1" style="margin-top:10px">Ver o editar</button>`
-      :nextDay()?`<div class="card-head"><h2>Entrenamiento</h2></div><p class="muted" style="margin:0">${current===todayStr()?"Hoy toca":current>todayStr()?(current===addDays(todayStr(),1)?"Mañana toca":"Ese día toca"):"Ese día tocaba"}: <b style="color:var(--ink)">${esc(nextDay().name)}</b></p>${current>todayStr()?"":`<button class="add-btn" data-goto="entreno" style="margin-top:10px">Registrar entrenamiento</button>`}`
+    tm.innerHTML=s&&st.sets?`<div class="card-head"><h2>Entrenamiento</h2><span class="num">✅ registrado</span></div><p class="muted" style="margin:0">${esc(s.dayName)} · ${st.sets} ${st.sets===1?"serie":"series"}${st.vol?` · ${fmt(st.vol)} kg de volumen`:""}${st.prs?` · ${st.prs} ${st.prs===1?"récord":"récords"} 🏆`:""}</p>${offerCountAs(current)}<button class="add-btn" data-gotrain="1" style="margin-top:10px">Ver o editar</button>`
+      :(moves()[current]||autoFrom(current))?`<div class="card-head"><h2>Entrenamiento</h2><span class="num">${trainDone(current)?"✅ cumplido":"↪️ movido"}</span></div>${moveBlock(current)}`
+      :nextDay()?`<div class="card-head"><h2>Entrenamiento</h2></div><p class="muted" style="margin:0">${current===todayStr()?"Hoy toca":current>todayStr()?(current===addDays(todayStr(),1)?"Mañana toca":"Ese día toca"):"Ese día tocaba"}: <b style="color:var(--ink)">${esc(nextDay().name)}</b>${hasSchedule()?` <span style="font-size:12.5px">(sugerida: podés hacer la que quieras)</span>`:""}${incomingMove(current)?` <span style="font-size:12.5px">(movido del ${esc(dShort(incomingMove(current).from))})</span>`:""}</p>${baseSched(current)&&current<=addDays(todayStr(),1)?moveBlock(current):""}${current>todayStr()?"":`<button class="add-btn" data-goto="entreno" style="margin-top:10px">Registrar entrenamiento</button>`}`
       :`<div class="card-head"><h2>Entrenamiento</h2><span class="num">😴 descanso</span></div><p class="muted" style="margin:0">${current===todayStr()?"Hoy":current===addDays(todayStr(),1)?"Mañana":"Ese día"} no te toca gimnasio según tus días fijos.</p>`;
   } else tm.hidden=true;
   // semana mini (ya no se usa: las tareas son por día)
@@ -1254,7 +1257,7 @@ function renderSemana(){
     return `<td><span class="cell${v?" on":""}"></span></td>`;}).join("")}</tr>`;
   let rows=rowFor(`Calorías ≤ ${fmt(+profile.kcal||2000)}`,s=>calOk(s));
   if(stepsGoal()>0) rows+=rowFor(`${fmt(stepsGoal())} pasos`,s=>s<STEPS_SINCE?null:stepsOk(s));
-  if(hasSchedule()) rows+=rowFor("Entrenamiento",s=>s<TRAIN_SINCE||!scheduledDay(s)?null:trainDone(s));
+  if(hasSchedule()) rows+=rowFor("Entrenamiento",s=>s<TRAIN_SINCE||!baseSched(s)?null:trainDone(s));
   for(const x of tasksWeek) rows+=rowFor(x.name,s=>{if(x.created>s||(x.removed&&x.removed<=s)||!onWeekday(x,s))return null;return ((days[s]&&days[s].done)||[]).includes(x.id);});
   rows+=`<tr><td><b>Total del día</b></td>${dayList.map(s=>{if(s>t)return `<td></td>`;const x=dayScore(s);return `<td class="num" style="font-size:12px;font-weight:600">${r0(x.done/x.total*100)}%</td>`}).join("")}</tr>`;
   $("weekGrid").innerHTML=`<table class="wgrid">${head}${rows}</table>`;
@@ -1330,7 +1333,7 @@ function renderResumen(){
 function chalRange(meta){const t=todayStr();return {a:meta.start,b:meta.end<t?meta.end:t};}
 function chalScore(meta){const {a,b}=chalRange(meta); if(b<a) return 0; let n=0;
   for(let s=a;s<=b;s=addDays(s,1)){
-    if(meta.metric==="entrenos"&&trainDone(s)) n++;
+    if(meta.metric==="entrenos"&&trainOwn(s)) n++;
     else if(meta.metric==="pasos"&&stepsOk(s)) n++;
     else if(meta.metric==="tope"&&calOk(s)) n++;
     else if(meta.metric==="tareas"){const x=dayScore(s); if(x.total&&x.done===x.total) n++;}
@@ -1466,7 +1469,7 @@ function renderProgreso(){
   }
   $("heat").innerHTML=cells;
   // por tarea
-  const list=[{name:calLabel(),created:"0000",fn:s=>calOk(s)},...(stepsGoal()>0?[{name:`${fmt(stepsGoal())} pasos`,created:STEPS_SINCE,fn:s=>stepsOk(s)}]:[]),...(hasSchedule()?[{name:"Entrenamiento (días fijos)",created:TRAIN_SINCE,on:s=>!!scheduledDay(s),fn:s=>trainDone(s)}]:[]),...T.daily.filter(x=>!x.removed).map(x=>({name:x.name+(x.date||(x.days&&x.days.length&&x.days.length<7)?` (${taskLabel(x)})`:""),created:x.created,on:s=>onWeekday(x,s),fn:s=>((days[s]&&days[s].done)||[]).includes(x.id)}))];
+  const list=[{name:calLabel(),created:"0000",fn:s=>calOk(s)},...(stepsGoal()>0?[{name:`${fmt(stepsGoal())} pasos`,created:STEPS_SINCE,fn:s=>stepsOk(s)}]:[]),...(hasSchedule()?[{name:"Entrenamiento (días fijos)",created:TRAIN_SINCE,on:s=>!!baseSched(s),fn:s=>trainDone(s)}]:[]),...T.daily.filter(x=>!x.removed).map(x=>({name:x.name+(x.date||(x.days&&x.days.length&&x.days.length<7)?` (${taskLabel(x)})`:""),created:x.created,on:s=>onWeekday(x,s),fn:s=>((days[s]&&days[s].done)||[]).includes(x.id)}))];
   $("perTask").innerHTML=list.map(x=>{let n=0,d=0;for(let i=0;i<elapsed;i++){const s=addDays(P.start,i);if(s<x.created||(x.on&&!x.on(s)))continue;d++;if(x.fn(s))n++;}
     const p=d?n/d:0;return `<div class="ptask"><span class="n">${esc(x.name)}</span><div class="bar"><i style="width:${p*100}%"></i></div><span class="num">${r0(p*100)}%</span></div>`}).join("")
     +(false?`<div class="section-label">Semanales</div>`+T.weekly.filter(x=>!x.removed).map(x=>{const vals=[];for(let m=mondayOf(P.start);m<=mondayOf(P.last);m=addDays(m,7)){if(addDays(m,6)<x.created)continue;vals.push(Math.min(1,(((weeks[m]&&weeks[m].counts)||{})[x.id]||0)/x.target));}
@@ -2071,9 +2074,46 @@ function sessionStats(s){
 }
 const TRAIN_SINCE = "2026-11-26";
 function hasSchedule(){return workout.days.some(d=>d.wdays&&d.wdays.length);}
-function scheduledDay(s){const wd=fromStr(s).getDay();return workout.days.find(d=>d.wdays&&d.wdays.includes(wd))||null;}
-function trainDone(s){const t=trains[s];return !!(t&&sessionStats(t).sets);}
-function trainOn(s){return hasSchedule()&&s>=TRAIN_SINCE&&!!scheduledDay(s);}
+function baseSched(s){const wd=fromStr(s).getDay();return workout.days.find(d=>d.wdays&&d.wdays.includes(wd))||null;}
+function moves(){return workout.moves||(workout.moves={});}
+function incomingMove(s){for(const [from,to] of Object.entries(moves())) if(to===s){const d=baseSched(from); if(d) return {from,day:d};} return null;}
+function routineOrder(){ const k=d=>d.wdays&&d.wdays.length?Math.min(...d.wdays.map(w=>(w+6)%7)):9; return [...workout.days].sort((a,b)=>k(a)-k(b)); }
+function weekDoneIds(s){ // rutinas que ya hiciste esta semana (lun–dom) antes del día s
+  const ids=new Set(); const m=mondayOf(s);
+  for(let x=m;x<s;x=addDays(x,1)){ if(trainOwn(x)) ids.add(trains[x].dayId); const a=autoFrom(x); if(a&&trains[a]) ids.add(trains[a].dayId); }
+  return ids; }
+function suggestFor(s){ const nat=baseSched(s); const done=weekDoneIds(s); if(nat&&!done.has(nat.id)) return nat; return routineOrder().find(d=>!done.has(d.id))||nat; }
+function scheduledDay(s){ if(moves()[s]) return null; if(incomingMove(s)||baseSched(s)) return suggestFor(s); return null; }
+function trainOwn(s){const t=trains[s];return !!(t&&sessionStats(t).sets);}
+function autoFrom(s){ const b=baseSched(s); if(!b||moves()[s]||trainOwn(s)) return null; const taken=Object.values(moves());
+  for(let i=1;i<=2;i++){ const d=addDays(s,-i); if(trainOwn(d)&&!baseSched(d)&&!taken.includes(d)) return d; } return null; }
+function trainDone(s){return trainOwn(s)||(!!moves()[s]&&trainOwn(moves()[s]))||!!autoFrom(s);}
+function trainOn(s){return hasSchedule()&&s>=TRAIN_SINCE&&!!baseSched(s);}
+function dShort(s){return clean(fDay.format(fromStr(s)));}
+function moveOptions(s){ // días cercanos donde ya entrenaste sin que te tocara, y días a los que lo podés pasar
+  const taken=new Set(Object.values(moves())); const done=[], later=[]; const t=todayStr();
+  for(let i=1;i<=3;i++){ const d=addDays(s,-i); if(trainOwn(d)&&!baseSched(d)&&!taken.has(d)) done.push(d); }
+  for(let i=1;i<=3;i++){ const d=addDays(s,i); if(!baseSched(d)&&!taken.has(d)&&!moves()[d]) later.push(d); }
+  return {done,later};
+}
+function moveBlock(s){
+  const af=autoFrom(s); if(af) return `<div class="movebox">✅ Ya lo hiciste el <b>${esc(dShort(af))}</b>, así que hoy cuenta como cumplido. Si igual querés entrenar, lo registrás normal.</div>`;
+  const mv=moves()[s];
+  if(mv) return `<div class="movebox">↪️ ${mv<s?`Lo adelantaste: lo hiciste el <b>${esc(dShort(mv))}</b>`:`Lo pasaste al <b>${esc(dShort(mv))}</b>`}${trainOwn(mv)?" · ✅ cumplido":mv<=todayStr()?" · ⏳ falta registrarlo":""}. <button class="link" data-unmove="${s}">Deshacer</button></div>`;
+  const {done,later}=moveOptions(s);
+  if(!done.length&&!later.length) return "";
+  return `<div class="movebox"><b>¿Ya lo hiciste otro día o lo querés pasar?</b><div class="chips" style="margin-top:6px">${done.map(d=>`<button class="chip" data-mvfrom="${s}" data-mvto="${d}">✅ Ya lo hice el ${esc(dShort(d))}</button>`).join("")}${later.map(d=>`<button class="chip" data-mvfrom="${s}" data-mvto="${d}">➡️ Pasarlo al ${esc(dShort(d))}</button>`).join("")}</div></div>`;
+}
+function offerCountAs(s){ // entrenaste un día que no te tocaba: ¿reemplaza al próximo?
+  if(!trainOwn(s)||baseSched(s)||Object.values(moves()).includes(s)) return "";
+  for(let i=1;i<=3;i++){ const d=addDays(s,i); const b=baseSched(d); if(i<=2&&b&&!moves()[d]&&!trainOwn(d)) return `<div class="movebox">✅ Hoy no te tocaba, así que este entreno cuenta como el de <b>${esc(d===addDays(todayStr(),1)?"mañana":dShort(d))}</b>: ese día te va a figurar cumplido solo.</div>`;
+    if(b&&!moves()[d]&&!trainOwn(d)) return `<div class="movebox">Hoy no te tocaba entrenar. ¿Esto reemplaza al de <b>${esc(d===addDays(todayStr(),1)?"mañana":dShort(d))}</b> (${esc(b.name)})? <button class="link" data-mvfrom="${d}" data-mvto="${s}">Sí, contalo</button></div>`; }
+  return "";
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-mvfrom]"); if(b){ const from=b.dataset.mvfrom,to=b.dataset.mvto; moves()[from]=to; persistWorkout(); render(); toast(to<from?`Listo: el entreno del ${dShort(from)} cuenta como hecho el ${dShort(to)}`:`Pasaste el entreno al ${dShort(to)}`,"Deshacer",()=>{delete moves()[from];persistWorkout();render();}); return; }
+  const u=e.target.closest("[data-unmove]"); if(u){ const k=u.dataset.unmove, prev=moves()[k]; delete moves()[k]; persistWorkout(); render(); toast("Deshiciste el cambio","Rehacer",()=>{moves()[k]=prev;persistWorkout();render();}); }
+});
 function nextDay(){
   if(!workout.days.length) return null;
   if(hasSchedule()) return scheduledDay(current);
@@ -2096,6 +2136,11 @@ function renderTrainSession(){
   if(!workout.days.length){el.innerHTML=`<section class="card tip"><span class="tip-ic">🏋️</span><p>Armá tu rutina abajo (los días y sus ejercicios) y después registrás cada entrenamiento acá.</p></section>`;return;}
   if(!s){
     const nd=nextDay(); const sched=hasSchedule(); const pick=workout.days.find(d=>d.id===trainPick)||nd;
+    if(moves()[current]||autoFrom(current)){
+      el.innerHTML=`<section class="card"><div class="card-head"><h2>${trainDone(current)?"✅ Entreno cumplido":"↪️ Entreno movido"}</h2></div>${moveBlock(current)}
+        <p class="muted" style="margin:10px 0 8px">Si igual querés entrenar hoy, elegí cuál:</p><div class="chips">${workout.days.map(d=>`<button class="chip" data-pickday="${d.id}">${esc(d.name)}</button>`).join("")}</div></section>`;
+      return;
+    }
     if(!pick){
       el.innerHTML=`<section class="card"><div class="card-head"><h2>${current===t?"Hoy descansás 😴":"Ese día era de descanso 😴"}</h2></div>
         <p class="muted" style="margin:0 0 10px">Según tus días fijos, ${current===t?"hoy":"ese día"} no te toca entrenar. Si igual querés entrenar, elegí cuál:</p>
@@ -2104,9 +2149,10 @@ function renderTrainSession(){
       return;
     }
     el.innerHTML=`<section class="card"><div class="card-head"><h2>${current===t?"Hoy toca":"Entrenamiento de este día"}</h2>${sched?`<button class="link" data-opensched="1" style="font-size:13px">📅 Días fijos</button>`:""}</div>
-      <div class="chips">${workout.days.map(d=>`<button class="chip${d.id===pick.id?" on":""}" data-pickday="${d.id}">${esc(d.name)}${nd&&d.id===nd.id?(sched?" · hoy":" · sigue"):""}</button>`).join("")}</div>
+      <div class="chips">${workout.days.map(d=>`<button class="chip${d.id===pick.id?" on":""}" data-pickday="${d.id}">${esc(d.name)}${nd&&d.id===nd.id?(sched?" · sugerida":" · sigue"):""}</button>`).join("")}</div>
+      ${sched?`<p class="muted" style="margin:-2px 0 10px;font-size:12.5px">Elegí la que quieras: la que hagas cuenta como el entreno de ${current===t?"hoy":"ese día"}. Te sugiero la que todavía no hiciste esta semana.</p>`:""}
       <p class="muted" style="margin:0 0 12px">${pick.exercises.length?esc(pick.exercises.map(e=>e.name).join(" · ")):"Este día todavía no tiene ejercicios: podés sumarlos en Mi rutina o durante el entrenamiento."}</p>
-      <button class="btn" data-startday="${pick.id}">Empezar ${esc(pick.name)}</button></section>`;
+      <button class="btn" data-startday="${pick.id}">Empezar ${esc(pick.name)}</button>${incomingMove(current)?`<p class="muted" style="margin:8px 0 0;font-size:13px">↪️ Movido del ${esc(dShort(incomingMove(current).from))}. <button class="link" data-unmove="${incomingMove(current).from}">Deshacer</button></p>`:""}${baseSched(current)&&current<=addDays(todayStr(),1)?moveBlock(current):""}</section>`;
     return;
   }
   if(sessEdit&&sessEdit.date!==current) sessEdit=null;
