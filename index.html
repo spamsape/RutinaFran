@@ -1083,7 +1083,7 @@ function normalizeAll(){
   for(const k of Object.keys(days)){const d=days[k];d.entries=d.entries||[];d.done=d.done||[];}
   for(const k of Object.keys(weeks)){weeks[k].counts=weeks[k].counts||{};}
   for(const k of Object.keys(trains)){const t=trains[k];t.ex=(t.ex||[]).map(e=>({...e,sets:e.sets||[]}));}
-  fin={subs:[],budget:0,incFix:[],goals:[],cuotas:[],fxType:"tarjeta",...fin}; fin.subs=fin.subs||[]; fin.incFix=fin.incFix||[]; fin.goals=fin.goals||[]; fin.cuotas=fin.cuotas||[]; fin.cards=fin.cards||[]; fin.trips=(fin.trips||[]).map(t=>({people:[],items:[],check:[],...t,people:Object.values(t.people||{}),items:Object.values(t.items||{}).map(x=>({...x,split:Object.values(x.split||{})})),check:Object.values(t.check||{})}));
+  fin={subs:[],budget:0,incFix:[],goals:[],cuotas:[],fxType:"tarjeta",...fin}; fin.subs=fin.subs||[]; fin.incFix=fin.incFix||[]; fin.goals=fin.goals||[]; fin.cuotas=fin.cuotas||[]; fin.cards=fin.cards||[]; fin.trips=(fin.trips||[]).map(t=>({people:[],items:[],check:[],...t,people:Object.values(t.people||{}),items:Object.values(t.items||{}).map(x=>({...x,split:Object.values(x.split||{}),...(x.shares?{shares:Object.values(x.shares)}:{})})),check:Object.values(t.check||{})}));
   for(const k of Object.keys(finMonths)){finMonths[k].items=finMonths[k].items||[];finMonths[k].inc=finMonths[k].inc||[];}
 }
 
@@ -1653,7 +1653,7 @@ const CURS=[["BRL","Real (Brasil)","R$"],["CLP","Peso chileno","CLP$"],["UYU","P
  ["JPY","Yen (Japón)","¥"],["CHF","Franco suizo","CHF"],["CAD","Dólar canadiense","CA$"],["AUD","Dólar australiano","AU$"]];
 const TRIP_CATS=[["comida","Comida","🍽️"],["aloj","Alojamiento","🏨"],["transp","Transporte","🚕"],["excur","Excursiones","🎟️"],["compras","Compras","🛍️"],["otros","Otros","📦"]];
 const TRIP_CHECK=["DNI / pasaporte vigente","Seguro de viaje","Pasajes","Reservas de alojamiento","Avisar al banco / tarjeta habilitada en el exterior","Efectivo en moneda local o dólares","Cargador y adaptador de enchufe","Chip o plan de datos","Remedios básicos","Copia de documentos en el celular"];
-let tripOpen=null, tripTab="gastos", tripCat="comida", tripPay="efectivo", fxwBusy=false, fxwErr="", fxwTry=0;
+let tripSplitMode="igual", tripOpen=null, tripTab="gastos", tripCat="comida", tripPay="efectivo", fxwBusy=false, fxwErr="", fxwTry=0;
 function curInfo(c){return CURS.find(x=>x[0]===c)||[c,c,c];}
 function curDec(c){return ["CLP","PYG","JPY","COP"].includes(c)?0:2;}
 function fmtCur(v,c){const d=curDec(c);return curInfo(c)[2]+" "+(+v||0).toLocaleString("es-AR",{minimumFractionDigits:0,maximumFractionDigits:d});}
@@ -1674,7 +1674,9 @@ function tripRate(t){ return +t.manualRate>0?+t.manualRate:fxwPerUsd(t.cur); } /
 function tripConvert(t,amt,pay){ const lpu=tripRate(t); if(!lpu) return null; const usd=amt/lpu; const kind=pay==="tarjeta"?"tarjeta":(t.cashFx||"blue"); const apu=arsPerUsd(kind); return {usd,ars:apu?usd*apu:0,lpu,apu,kind}; }
 function tripTotals(t){ let loc=0,usd=0,ars=0; const byCat={}; for(const it of t.items){loc+=+it.amt||0;usd+=+it.usd||0;ars+=+it.ars||0;byCat[it.cat]=(byCat[it.cat]||0)+(+it.amt||0);} return {loc,usd,ars,byCat}; }
 function tripBalances(t){ const ppl=t.people.length?t.people:["Yo"]; const bal={}; ppl.forEach(p=>bal[p]=0);
-  for(const it of t.items){ const sp=(it.split&&it.split.length?it.split:ppl).filter(p=>p in bal); if(!sp.length) continue; const a=+it.amt||0; const payer=it.payer||ppl[0]; if(payer in bal) bal[payer]+=a; for(const p of sp) bal[p]-=a/sp.length; }
+  for(const it of t.items){ const a=+it.amt||0; const payer=it.payer||ppl[0];
+    if(it.shares&&it.shares.length){ if(payer in bal) bal[payer]+=a; for(const sh of it.shares) if(sh.n in bal) bal[sh.n]-=+sh.a||0; continue; }
+    const sp=(it.split&&it.split.length?it.split:ppl).filter(p=>p in bal); if(!sp.length) continue; if(payer in bal) bal[payer]+=a; for(const p of sp) bal[p]-=a/sp.length; }
   const cred=Object.entries(bal).filter(x=>x[1]>0.005).sort((a,b)=>b[1]-a[1]), deb=Object.entries(bal).filter(x=>x[1]<-0.005).map(([k,v])=>[k,-v]).sort((a,b)=>b[1]-a[1]); const out=[];
   let i=0,j=0; while(i<deb.length&&j<cred.length){ const m=Math.min(deb[i][1],cred[j][1]); out.push([deb[i][0],cred[j][0],m]); deb[i][1]-=m; cred[j][1]-=m; if(deb[i][1]<0.005) i++; if(cred[j][1]<0.005) j++; }
   return {bal,out}; }
@@ -1709,11 +1711,14 @@ function renderTrips(){
       <div class="chips" id="tgCats" style="margin-top:8px">${TRIP_CATS.map(([k,l,e])=>`<button class="chip${tripCat===k?" on":""}" data-tc="${k}">${e} ${l}</button>`).join("")}</div>
       <div class="new-row" style="margin-top:0"><select class="input" id="tgPay"><option value="efectivo"${tripPay==="efectivo"?" selected":""}>💵 Efectivo</option><option value="tarjeta"${tripPay==="tarjeta"?" selected":""}>💳 Tarjeta de crédito</option><option value="debito"${tripPay==="debito"?" selected":""}>🏧 Débito</option></select>
         ${t.people.length?`<select class="input" id="tgPayer">${t.people.map(p=>`<option value="${esc(p)}">Pagó: ${esc(p)}</option>`).join("")}</select>`:""}</div>
-      ${t.people.length?`<div class="chips" id="tgSplit" style="margin-top:8px"><span class="muted" style="font-size:13px;align-self:center">Se divide entre:</span>${t.people.map(p=>`<button class="chip on" data-sp="${esc(p)}">${esc(p)}</button>`).join("")}</div>`:""}
+      ${t.people.length?`<div class="segment" id="tgMode" style="margin:10px 0 0"><button data-sm="igual" class="${tripSplitMode==="igual"?"on":""}">Partes iguales</button><button data-sm="monto" class="${tripSplitMode==="monto"?"on":""}">Cada uno lo suyo</button></div>
+        <div class="chips" id="tgSplit" style="margin-top:8px"><span class="muted" style="font-size:13px;align-self:center">${tripSplitMode==="monto"?"Participan:":"Se divide entre:"}</span>${t.people.map(p=>`<button class="chip on" data-sp="${esc(p)}">${esc(p)}</button>`).join("")}</div>
+        ${tripSplitMode==="monto"?`<div id="tgShares">${t.people.map(p=>`<div class="cardrow" data-shrow="${esc(p)}"><span>${esc(p)} consumió</span><input class="input num" data-sh="${esc(p)}" inputmode="decimal" placeholder="0" style="width:120px;text-align:right"></div>`).join("")}</div>
+          <p class="muted num" id="tgShInfo" style="margin:6px 0 0;font-size:12.5px">Poné lo que consumió cada uno. Si el total (arriba) es mayor, la diferencia (propina, cubierto) se divide en partes iguales. Si dejás el total vacío, uso la suma.</p>`:""}`:""}
       <input class="input" id="tgNote" placeholder="Detalle (opcional): ej. almuerzo en la playa" maxlength="80" style="margin-top:8px">
       <button class="btn" id="tgAdd" style="margin-top:10px">Agregar gasto</button><p class="err" id="tgErr" hidden></p>
       ${tt.loc?`<div class="section-label" style="margin-top:14px">Por categoría</div>${TRIP_CATS.filter(([k])=>tt.byCat[k]).map(([k,l,e])=>`<div class="catbar"><span class="em">${e}</span><div class="n">${l}<div class="bar"><i style="width:${tt.byCat[k]/tt.loc*100}%"></i></div></div><span class="v num">${fmtCur(tt.byCat[k],C)}</span></div>`).join("")}`:""}
-      ${t.items.length?`<div class="section-label" style="margin-top:14px">Movimientos</div>${[...t.items].sort((a,b)=>a.date<b.date?1:-1).map(it=>{const ct=TRIP_CATS.find(x=>x[0]===it.cat)||TRIP_CATS[5];return `<div class="fitem"><span class="em">${ct[2]}</span><div class="info"><div class="name">${esc(it.note||ct[1])}</div><div class="meta num">${esc(clean(fShort.format(fromStr(it.date))))} · ${it.pay==="tarjeta"?"💳 tarjeta":it.pay==="debito"?"🏧 débito":"💵 efectivo"}${it.payer&&t.people.length?" · pagó "+esc(it.payer):""} · ${usdFmt(it.usd)}${it.ars?" · "+money(it.ars):""}</div></div><span class="v num">${fmtCur(it.amt,C)}</span><button class="del" data-tgrm="${it.id}" aria-label="Eliminar">×</button></div>`;}).join("")}`:""}`;
+      ${t.items.length?`<div class="section-label" style="margin-top:14px">Movimientos</div>${[...t.items].sort((a,b)=>a.date<b.date?1:-1).map(it=>{const ct=TRIP_CATS.find(x=>x[0]===it.cat)||TRIP_CATS[5];return `<div class="fitem"><span class="em">${ct[2]}</span><div class="info"><div class="name">${esc(it.note||ct[1])}</div><div class="meta num">${esc(clean(fShort.format(fromStr(it.date))))} · ${it.pay==="tarjeta"?"💳 tarjeta":it.pay==="debito"?"🏧 débito":"💵 efectivo"}${it.payer&&t.people.length?" · pagó "+esc(it.payer):""}${it.shares?" · "+it.shares.map(x=>`${esc(x.n)} ${fmtCur(x.a,C)}`).join(", "):""} · ${usdFmt(it.usd)}${it.ars?" · "+money(it.ars):""}</div></div><span class="v num">${fmtCur(it.amt,C)}</span><button class="del" data-tgrm="${it.id}" aria-label="Eliminar">×</button></div>`;}).join("")}`:""}`;
   } else if(tripTab==="calc"){
     body=`<p class="muted" style="margin:10px 0 6px;font-size:13.5px">Escribí un precio en ${esc(curInfo(C)[1].toLowerCase())} y te digo cuánto es.</p><input class="input num" id="tcIn" inputmode="decimal" placeholder="Ej: 50" style="font-size:20px"><div id="tcOut" class="calcout"></div>`;
   } else if(tripTab==="cuentas"){
@@ -1748,11 +1753,25 @@ function renderTrips(){
     const conv=()=>{ const a=parseUSD($("tgAmt").value); const cv=a&&tripConvert(t,a,$("tgPay").value); $("tgConv").innerHTML=!a?"":cv?`= <b>${usdFmt(cv.usd)}</b>${cv.ars?` · <b>${money(cv.ars)}</b> (dólar ${esc(fxName(cv.kind))})`:" · falta la cotización del dólar en pesos"}`:"Falta la cotización de esta moneda: ponela a mano en 💱 Cotización."; };
     $("tgAmt").oninput=conv; $("tgPay").onchange=()=>{tripPay=$("tgPay").value;conv();};
     $("tgCats").onclick=e=>{const c=e.target.closest("[data-tc]");if(!c)return;tripCat=c.dataset.tc;$("tgCats").querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",x===c));};
-    if($("tgSplit")) $("tgSplit").onclick=e=>{const c=e.target.closest("[data-sp]");if(c)c.classList.toggle("on");};
-    $("tgAdd").onclick=()=>{ const a=parseUSD($("tgAmt").value); if(!(a>0)){$("tgErr").hidden=false;$("tgErr").textContent="Poné el monto.";return;}
+    const shCalc=()=>{ // reparto por montos
+      const on=[...$("tgSplit").querySelectorAll(".chip.on")].map(x=>x.dataset.sp);
+      const parts=on.map(n=>{const i=[...$("tgShares").querySelectorAll("[data-sh]")].find(x=>x.dataset.sh===n);return {n,a:parseUSD(i&&i.value)};});
+      const sum=parts.reduce((s2,x)=>s2+x.a,0); const tot=parseUSD($("tgAmt").value)||sum; const diff=tot-sum;
+      const shares=parts.map(x=>({n:x.n,a:+(x.a+(on.length?diff/on.length:0)).toFixed(2)})); if(shares.length&&diff>=-0.005){ const rest=shares.slice(0,-1).reduce((q,x)=>q+x.a,0); shares[shares.length-1].a=+(tot-rest).toFixed(2); }
+      return {on,parts,sum,tot,diff,shares}; };
+    const shInfo=()=>{ if(!$("tgShInfo")) return; const r=shCalc(); $("tgShares").querySelectorAll("[data-shrow]").forEach(row=>row.style.opacity=r.on.includes(row.dataset.shrow)?1:.35);
+      if(!r.sum){$("tgShInfo").textContent="Poné lo que consumió cada uno. Si el total (arriba) es mayor, la diferencia (propina, cubierto) se divide en partes iguales. Si dejás el total vacío, uso la suma.";return;}
+      $("tgShInfo").innerHTML=r.diff<-0.005?`<span class="err">Los consumos suman ${fmtCur(r.sum,C)}, más que el total (${fmtCur(r.tot,C)}). Revisá los montos.</span>`
+        :`Suma de consumos: ${fmtCur(r.sum,C)}${r.diff>0.005?` · diferencia ${fmtCur(r.diff,C)} (propina/cubierto) ÷ ${r.on.length} = ${fmtCur(r.diff/r.on.length,C)} c/u`:""}<br>Le toca: ${r.shares.map(x=>`${esc(x.n)} ${fmtCur(x.a,C)}`).join(" · ")}`; };
+    if($("tgMode")) $("tgMode").onclick=e=>{const c=e.target.closest("[data-sm]");if(!c)return;tripSplitMode=c.dataset.sm;const keep=[$("tgAmt").value,$("tgNote").value];renderTrips();$("tgAmt").value=keep[0];$("tgNote").value=keep[1];conv();};
+    if($("tgSplit")) $("tgSplit").onclick=e=>{const c=e.target.closest("[data-sp]");if(c){c.classList.toggle("on");shInfo();}};
+    if($("tgShares")) $("tgShares").addEventListener("input",shInfo); $("tgAmt").addEventListener("input",shInfo);
+    $("tgAdd").onclick=()=>{ let a=parseUSD($("tgAmt").value); let shares=null;
+      if(t.people.length&&tripSplitMode==="monto"){ const r=shCalc(); if(!r.sum){$("tgErr").hidden=false;$("tgErr").textContent="Poné lo que consumió cada uno.";return;} if(r.diff<-0.005){$("tgErr").hidden=false;$("tgErr").textContent="Los consumos suman más que el total.";return;} a=r.tot; shares=r.shares; }
+      if(!(a>0)){$("tgErr").hidden=false;$("tgErr").textContent="Poné el monto.";return;}
       const cv=tripConvert(t,a,$("tgPay").value)||{usd:0,ars:0,lpu:0,apu:0};
       const it={id:uid(),date:$("tgDate").value||today,amt:a,cat:tripCat,pay:$("tgPay").value,note:$("tgNote").value.trim().slice(0,80),usd:cv.usd,ars:cv.ars,lpu:cv.lpu,apu:cv.apu,
-        ...(t.people.length?{payer:$("tgPayer").value,split:[...$("tgSplit").querySelectorAll(".chip.on")].map(x=>x.dataset.sp)}:{})};
+        ...(t.people.length?{payer:$("tgPayer").value,split:[...$("tgSplit").querySelectorAll(".chip.on")].map(x=>x.dataset.sp),...(shares?{shares}:{})}:{})};
       t.items.push(it); persistFin(); renderTrips(); toast(`Anotaste ${fmtCur(a,C)}`,"Deshacer",()=>{t.items=t.items.filter(x=>x.id!==it.id);persistFin();renderTrips();}); };
     el.querySelectorAll("[data-tgrm]").forEach(b=>b.onclick=()=>{const i=t.items.findIndex(x=>x.id===b.dataset.tgrm); const [x]=t.items.splice(i,1); persistFin(); renderTrips(); toast("Eliminaste el gasto","Deshacer",()=>{t.items.splice(i,0,x);persistFin();renderTrips();});});
     conv();
