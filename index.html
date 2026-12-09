@@ -431,11 +431,11 @@
     <section class="card" id="finAdd"></section>
     <section class="card" id="finCards"></section>
     <section class="card" id="finCuotas"></section>
-    <section class="card" id="finTrips"></section>
     <section class="card" id="finSubs"></section>
     <section class="card" id="finList"></section>
     <section class="card" id="finInc"></section>
     <section class="card" id="finGoals"></section>
+    <section class="card" id="finTrips"></section>
   </main>
 
   <!-- RECETAS -->
@@ -1653,7 +1653,7 @@ const CURS=[["BRL","Real (Brasil)","R$"],["CLP","Peso chileno","CLP$"],["UYU","P
  ["JPY","Yen (Japón)","¥"],["CHF","Franco suizo","CHF"],["CAD","Dólar canadiense","CA$"],["AUD","Dólar australiano","AU$"]];
 const TRIP_CATS=[["comida","Comida","🍽️"],["aloj","Alojamiento","🏨"],["transp","Transporte","🚕"],["excur","Excursiones","🎟️"],["compras","Compras","🛍️"],["otros","Otros","📦"]];
 const TRIP_CHECK=["DNI / pasaporte vigente","Seguro de viaje","Pasajes","Reservas de alojamiento","Avisar al banco / tarjeta habilitada en el exterior","Efectivo en moneda local o dólares","Cargador y adaptador de enchufe","Chip o plan de datos","Remedios básicos","Copia de documentos en el celular"];
-let tripSplitMode="igual", tripOpen=null, tripTab="gastos", tripCat="comida", tripPay="efectivo", fxwBusy=false, fxwErr="", fxwTry=0;
+let tripsShown=false, tripSplitMode="igual", tripOpen=null, tripTab="gastos", tripCat="comida", tripPay="efectivo", fxwBusy=false, fxwErr="", fxwTry=0;
 function curInfo(c){return CURS.find(x=>x[0]===c)||[c,c,c];}
 function curDec(c){return ["CLP","PYG","JPY","COP"].includes(c)?0:2;}
 function fmtCur(v,c){const d=curDec(c);return curInfo(c)[2]+" "+(+v||0).toLocaleString("es-AR",{minimumFractionDigits:0,maximumFractionDigits:d});}
@@ -1681,10 +1681,14 @@ function tripBalances(t){ const ppl=t.people.length?t.people:["Yo"]; const bal={
   let i=0,j=0; while(i<deb.length&&j<cred.length){ const m=Math.min(deb[i][1],cred[j][1]); out.push([deb[i][0],cred[j][0],m]); deb[i][1]-=m; cred[j][1]-=m; if(deb[i][1]<0.005) i++; if(cred[j][1]<0.005) j++; }
   return {bal,out}; }
 function renderTrips(){
-  const el=$("finTrips"); if(!el) return; fxwFetch(false);
-  const trips=fin.trips||[]; const t=trips.find(x=>x.id===tripOpen);
+  const el=$("finTrips"); if(!el) return;
+  const trips=fin.trips||[];
+  if(!tripsShown){ el.innerHTML=`<button class="prot-toggle" data-tripshow style="margin-top:0"><span>✈️ Viajes${trips.length?` <span class="muted" style="font-weight:500">(${trips.length})</span>`:""}</span><span>▼</span></button>`;
+    el.querySelector("[data-tripshow]").onclick=()=>{tripsShown=true;renderTrips();}; return; }
+  fxwFetch(false);
+  const t=trips.find(x=>x.id===tripOpen);
   if(!t){
-    el.innerHTML=`<div class="card-head"><h2>✈️ Viajes</h2></div>
+    el.innerHTML=`<div class="card-head"><h2>✈️ Viajes</h2><button class="link" data-triphide>Cerrar ▲</button></div>
      ${trips.length?trips.map(x=>{const tt=tripTotals(x);return `<button class="fitem triprow" data-tripopen="${x.id}" style="width:100%;text-align:left;background:none;border:0;font:inherit"><span class="em">🧳</span><div class="info"><div class="name">${esc(x.name)}</div><div class="meta">${x.start?esc(clean(fShort.format(fromStr(x.start))))+(x.end?" → "+esc(clean(fShort.format(fromStr(x.end)))):""):""} · ${esc(curInfo(x.cur)[1])}</div></div><span class="v num">${fmtCur(tt.loc,x.cur)}</span></button>`;}).join(""):`<p class="muted" style="margin:6px 0 0">Armá un viaje, elegí la moneda del lugar y anotá los gastos en esa moneda: te muestro cuánto es en pesos y en dólares, y cuánto te queda por día.</p>`}
      <details style="margin-top:10px"${trips.length?"":" open"}><summary style="cursor:pointer;font-weight:600;font-size:14px;color:var(--green-ink)">+ Nuevo viaje</summary>
       <input class="input" id="trName" placeholder="Nombre: ej. Brasil enero" maxlength="40" style="margin-top:10px">
@@ -1693,6 +1697,7 @@ function renderTrips(){
       <label class="field" style="margin:8px 0 0"><span>Presupuesto en la moneda del lugar (opcional)</span><input class="input num" id="trBudget" inputmode="decimal" placeholder="Ej: 3.000"></label>
       <label class="field" style="margin:8px 0 0"><span>¿Con quiénes viajás? (opcional, separados por coma)</span><input class="input" id="trPeople" placeholder="Ej: Juan, Sofi"></label>
       <button class="btn" id="trAdd" style="margin-top:10px">Crear viaje</button><p class="err" id="trErr" hidden></p></details>`;
+    el.querySelector("[data-triphide]").onclick=()=>{tripsShown=false;renderTrips();};
     el.querySelectorAll("[data-tripopen]").forEach(b=>b.onclick=()=>{tripOpen=b.dataset.tripopen;tripTab="gastos";renderTrips();el.scrollIntoView({behavior:"smooth",block:"start"});});
     $("trAdd").onclick=()=>{ const name=$("trName").value.trim(); if(!name){$("trErr").hidden=false;$("trErr").textContent="Ponele un nombre al viaje.";return;}
       const others=$("trPeople").value.split(",").map(x=>x.trim()).filter(Boolean).slice(0,10);
