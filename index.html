@@ -290,6 +290,10 @@
   .fxhead{font-size:12px;color:var(--muted);border-top:0;padding-bottom:2px}
   .movebox{background:#f8f6f0;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:13.5px;line-height:1.45}
   .movebox .chips{margin-bottom:0}
+  .tripsum{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .tripsum div{background:#f8f6f0;border-radius:12px;padding:10px}
+  .tripsum span{display:block;font-size:12px;color:var(--muted)} .tripsum b{display:block;font-size:17px;margin-top:2px} .tripsum small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+  .calcout{margin-top:8px}
   .cardbox{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:10px}
   .cardrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
   .cardrow small{display:block;color:var(--muted);font-size:12px}
@@ -427,6 +431,7 @@
     <section class="card" id="finAdd"></section>
     <section class="card" id="finCards"></section>
     <section class="card" id="finCuotas"></section>
+    <section class="card" id="finTrips"></section>
     <section class="card" id="finSubs"></section>
     <section class="card" id="finList"></section>
     <section class="card" id="finInc"></section>
@@ -1063,7 +1068,7 @@ function applyRemote(docs){
     }
     for(const d of trainDirty){ if(trains[d]) ntr[d]=trains[d]; else delete ntr[d]; }
     trains=ntr; finMonths=nfm;
-    if(nfin) fin={subs:nfin.subs||[],budget:nfin.budget||0,incFix:nfin.incFix||[],goals:nfin.goals||[],cuotas:nfin.cuotas||[],cards:nfin.cards||[],fxType:nfin.fxType||"tarjeta"};
+    if(nfin) fin={subs:nfin.subs||[],budget:nfin.budget||0,incFix:nfin.incFix||[],goals:nfin.goals||[],cuotas:nfin.cuotas||[],cards:nfin.cards||[],trips:nfin.trips||[],fxType:nfin.fxType||"tarjeta"};
     if(nch) myChal=Array.isArray(nch)?nch:Object.values(nch);
     if(nro){delete nro.type;routine={foods:nro.foods||[],rules:nro.rules||""};}
     normalizeAll();
@@ -1078,7 +1083,7 @@ function normalizeAll(){
   for(const k of Object.keys(days)){const d=days[k];d.entries=d.entries||[];d.done=d.done||[];}
   for(const k of Object.keys(weeks)){weeks[k].counts=weeks[k].counts||{};}
   for(const k of Object.keys(trains)){const t=trains[k];t.ex=(t.ex||[]).map(e=>({...e,sets:e.sets||[]}));}
-  fin={subs:[],budget:0,incFix:[],goals:[],cuotas:[],fxType:"tarjeta",...fin}; fin.subs=fin.subs||[]; fin.incFix=fin.incFix||[]; fin.goals=fin.goals||[]; fin.cuotas=fin.cuotas||[]; fin.cards=fin.cards||[];
+  fin={subs:[],budget:0,incFix:[],goals:[],cuotas:[],fxType:"tarjeta",...fin}; fin.subs=fin.subs||[]; fin.incFix=fin.incFix||[]; fin.goals=fin.goals||[]; fin.cuotas=fin.cuotas||[]; fin.cards=fin.cards||[]; fin.trips=(fin.trips||[]).map(t=>({people:[],items:[],check:[],...t,people:Object.values(t.people||{}),items:Object.values(t.items||{}).map(x=>({...x,split:Object.values(x.split||{})})),check:Object.values(t.check||{})}));
   for(const k of Object.keys(finMonths)){finMonths[k].items=finMonths[k].items||[];finMonths[k].inc=finMonths[k].inc||[];}
 }
 
@@ -1641,6 +1646,128 @@ function renderFx(){
   $("fxRefresh").onclick=()=>fxFetch(true); $("fxDet").ontoggle=()=>{fxOpen=$("fxDet").open;};
   el.querySelectorAll("[data-fx]").forEach(b=>b.onclick=()=>{fin.fxType=b.dataset.fx;persistFin();renderFinanzas();toast(`Usás el dólar ${fxName(b.dataset.fx)}`);});
 }
+
+/* ---------- Viajes ---------- */
+const CURS=[["BRL","Real (Brasil)","R$"],["CLP","Peso chileno","CLP$"],["UYU","Peso uruguayo","UY$"],["PYG","Guaraní (Paraguay)","₲"],["BOB","Boliviano","Bs"],
+ ["EUR","Euro","€"],["GBP","Libra esterlina","£"],["USD","Dólar (EE.UU.)","US$"],["MXN","Peso mexicano","MX$"],["COP","Peso colombiano","COL$"],["PEN","Sol peruano","S/"],
+ ["JPY","Yen (Japón)","¥"],["CHF","Franco suizo","CHF"],["CAD","Dólar canadiense","CA$"],["AUD","Dólar australiano","AU$"]];
+const TRIP_CATS=[["comida","Comida","🍽️"],["aloj","Alojamiento","🏨"],["transp","Transporte","🚕"],["excur","Excursiones","🎟️"],["compras","Compras","🛍️"],["otros","Otros","📦"]];
+const TRIP_CHECK=["DNI / pasaporte vigente","Seguro de viaje","Pasajes","Reservas de alojamiento","Avisar al banco / tarjeta habilitada en el exterior","Efectivo en moneda local o dólares","Cargador y adaptador de enchufe","Chip o plan de datos","Remedios básicos","Copia de documentos en el celular"];
+let tripOpen=null, tripTab="gastos", tripCat="comida", tripPay="efectivo", fxwBusy=false, fxwErr="", fxwTry=0;
+function curInfo(c){return CURS.find(x=>x[0]===c)||[c,c,c];}
+function curDec(c){return ["CLP","PYG","JPY","COP"].includes(c)?0:2;}
+function fmtCur(v,c){const d=curDec(c);return curInfo(c)[2]+" "+(+v||0).toLocaleString("es-AR",{minimumFractionDigits:0,maximumFractionDigits:d});}
+function usdFmt(v){return "US$ "+(+v||0).toLocaleString("es-AR",{maximumFractionDigits:2});}
+function fxwCache(){try{return JSON.parse(localStorage.getItem("cc-fxw")||"null");}catch(e){return null;}}
+async function fxwFetch(force){
+  const c=fxwCache(); if(!force&&c&&Date.now()-c.at<6*3600*1000) return; if(fxwBusy||(!force&&Date.now()-fxwTry<120000)) return;
+  fxwTry=Date.now(); fxwBusy=true; fxwErr="";
+  try{ const r=await fetch("https://open.er-api.com/v6/latest/USD",{cache:"no-store"}); if(!r.ok) throw 0; const j=await r.json(); if(!j||!j.rates) throw 0;
+    const rates={}; for(const [k] of CURS) if(j.rates[k]) rates[k]=j.rates[k]; rates.USD=1;
+    try{localStorage.setItem("cc-fxw",JSON.stringify({at:Date.now(),rates}));}catch(e){} }
+  catch(e){ fxwErr=STANDALONE?"No pude actualizar las monedas (¿sin internet?). Podés poner la cotización a mano en el viaje.":"Las cotizaciones en vivo funcionan en tu página de GitHub. Acá podés poner la cotización a mano en el viaje."; }
+  fxwBusy=false; if(view==="finanzas") renderTrips();
+}
+function fxwPerUsd(c){ if(c==="USD") return 1; const x=fxwCache(); return x&&x.rates&&x.rates[c]||0; }
+function arsPerUsd(kind){ const c=fxCache(); const x=c&&(c.list||[]).find(y=>y.casa===kind); return x?x.venta:0; }
+function tripRate(t){ return +t.manualRate>0?+t.manualRate:fxwPerUsd(t.cur); } // moneda local por 1 US$
+function tripConvert(t,amt,pay){ const lpu=tripRate(t); if(!lpu) return null; const usd=amt/lpu; const kind=pay==="tarjeta"?"tarjeta":(t.cashFx||"blue"); const apu=arsPerUsd(kind); return {usd,ars:apu?usd*apu:0,lpu,apu,kind}; }
+function tripTotals(t){ let loc=0,usd=0,ars=0; const byCat={}; for(const it of t.items){loc+=+it.amt||0;usd+=+it.usd||0;ars+=+it.ars||0;byCat[it.cat]=(byCat[it.cat]||0)+(+it.amt||0);} return {loc,usd,ars,byCat}; }
+function tripBalances(t){ const ppl=t.people.length?t.people:["Yo"]; const bal={}; ppl.forEach(p=>bal[p]=0);
+  for(const it of t.items){ const sp=(it.split&&it.split.length?it.split:ppl).filter(p=>p in bal); if(!sp.length) continue; const a=+it.amt||0; const payer=it.payer||ppl[0]; if(payer in bal) bal[payer]+=a; for(const p of sp) bal[p]-=a/sp.length; }
+  const cred=Object.entries(bal).filter(x=>x[1]>0.005).sort((a,b)=>b[1]-a[1]), deb=Object.entries(bal).filter(x=>x[1]<-0.005).map(([k,v])=>[k,-v]).sort((a,b)=>b[1]-a[1]); const out=[];
+  let i=0,j=0; while(i<deb.length&&j<cred.length){ const m=Math.min(deb[i][1],cred[j][1]); out.push([deb[i][0],cred[j][0],m]); deb[i][1]-=m; cred[j][1]-=m; if(deb[i][1]<0.005) i++; if(cred[j][1]<0.005) j++; }
+  return {bal,out}; }
+function renderTrips(){
+  const el=$("finTrips"); if(!el) return; fxwFetch(false);
+  const trips=fin.trips||[]; const t=trips.find(x=>x.id===tripOpen);
+  if(!t){
+    el.innerHTML=`<div class="card-head"><h2>✈️ Viajes</h2></div>
+     ${trips.length?trips.map(x=>{const tt=tripTotals(x);return `<button class="fitem triprow" data-tripopen="${x.id}" style="width:100%;text-align:left;background:none;border:0;font:inherit"><span class="em">🧳</span><div class="info"><div class="name">${esc(x.name)}</div><div class="meta">${x.start?esc(clean(fShort.format(fromStr(x.start))))+(x.end?" → "+esc(clean(fShort.format(fromStr(x.end)))):""):""} · ${esc(curInfo(x.cur)[1])}</div></div><span class="v num">${fmtCur(tt.loc,x.cur)}</span></button>`;}).join(""):`<p class="muted" style="margin:6px 0 0">Armá un viaje, elegí la moneda del lugar y anotá los gastos en esa moneda: te muestro cuánto es en pesos y en dólares, y cuánto te queda por día.</p>`}
+     <details style="margin-top:10px"${trips.length?"":" open"}><summary style="cursor:pointer;font-weight:600;font-size:14px;color:var(--green-ink)">+ Nuevo viaje</summary>
+      <input class="input" id="trName" placeholder="Nombre: ej. Brasil enero" maxlength="40" style="margin-top:10px">
+      <label class="field" style="margin:8px 0 0"><span>Moneda del lugar</span><select class="input" id="trCur">${CURS.map(([k,l,sy])=>`<option value="${k}">${l} (${sy})</option>`).join("")}</select></label>
+      <div class="new-row"><label class="field" style="margin:0;flex:1"><span>Desde</span><input class="input" id="trStart" type="date"></label><label class="field" style="margin:0;flex:1"><span>Hasta</span><input class="input" id="trEnd" type="date"></label></div>
+      <label class="field" style="margin:8px 0 0"><span>Presupuesto en la moneda del lugar (opcional)</span><input class="input num" id="trBudget" inputmode="decimal" placeholder="Ej: 3.000"></label>
+      <label class="field" style="margin:8px 0 0"><span>¿Con quiénes viajás? (opcional, separados por coma)</span><input class="input" id="trPeople" placeholder="Ej: Juan, Sofi"></label>
+      <button class="btn" id="trAdd" style="margin-top:10px">Crear viaje</button><p class="err" id="trErr" hidden></p></details>`;
+    el.querySelectorAll("[data-tripopen]").forEach(b=>b.onclick=()=>{tripOpen=b.dataset.tripopen;tripTab="gastos";renderTrips();el.scrollIntoView({behavior:"smooth",block:"start"});});
+    $("trAdd").onclick=()=>{ const name=$("trName").value.trim(); if(!name){$("trErr").hidden=false;$("trErr").textContent="Ponele un nombre al viaje.";return;}
+      const others=$("trPeople").value.split(",").map(x=>x.trim()).filter(Boolean).slice(0,10);
+      const tr={id:uid(),name:name.slice(0,40),cur:$("trCur").value,start:$("trStart").value||"",end:$("trEnd").value||"",budget:parseUSD($("trBudget").value),people:others.length?["Yo",...others]:[],cashFx:"blue",manualRate:0,items:[],check:TRIP_CHECK.map(x=>({t:x,d:false}))};
+      fin.trips.push(tr); tripOpen=tr.id; persistFin(); renderTrips(); toast(`Creaste ${tr.name}`); };
+    return;
+  }
+  const C=t.cur, tt=tripTotals(t), lpu=tripRate(t); const today=todayStr();
+  const fxw=fxwCache(); const autoRate=fxwPerUsd(C);
+  const left=t.budget?t.budget-tt.loc:0; let daysLeft=0; if(t.end){ const from=t.start&&t.start>today?t.start:today; daysLeft=t.end>=from?diffDays(from,t.end)+1:0; }
+  const tabs=[["gastos","Gastos"],["calc","Calculadora"],...(t.people.length?[["cuentas","Cuentas"]]:[]),["lista","Lista"]];
+  let body="";
+  if(tripTab==="gastos"){
+    body=`<div class="new-row" style="margin-top:10px"><input class="input num" id="tgAmt" inputmode="decimal" placeholder="Monto en ${esc(curInfo(C)[2])}" style="font-size:17px"><input class="input" id="tgDate" type="date" value="${t.start&&today<t.start?t.start:today}" style="flex:0 0 140px"></div>
+      <p class="muted num" id="tgConv" style="margin:6px 0 0;font-size:13px"></p>
+      <div class="chips" id="tgCats" style="margin-top:8px">${TRIP_CATS.map(([k,l,e])=>`<button class="chip${tripCat===k?" on":""}" data-tc="${k}">${e} ${l}</button>`).join("")}</div>
+      <div class="new-row" style="margin-top:0"><select class="input" id="tgPay"><option value="efectivo"${tripPay==="efectivo"?" selected":""}>💵 Efectivo</option><option value="tarjeta"${tripPay==="tarjeta"?" selected":""}>💳 Tarjeta de crédito</option><option value="debito"${tripPay==="debito"?" selected":""}>🏧 Débito</option></select>
+        ${t.people.length?`<select class="input" id="tgPayer">${t.people.map(p=>`<option value="${esc(p)}">Pagó: ${esc(p)}</option>`).join("")}</select>`:""}</div>
+      ${t.people.length?`<div class="chips" id="tgSplit" style="margin-top:8px"><span class="muted" style="font-size:13px;align-self:center">Se divide entre:</span>${t.people.map(p=>`<button class="chip on" data-sp="${esc(p)}">${esc(p)}</button>`).join("")}</div>`:""}
+      <input class="input" id="tgNote" placeholder="Detalle (opcional): ej. almuerzo en la playa" maxlength="80" style="margin-top:8px">
+      <button class="btn" id="tgAdd" style="margin-top:10px">Agregar gasto</button><p class="err" id="tgErr" hidden></p>
+      ${tt.loc?`<div class="section-label" style="margin-top:14px">Por categoría</div>${TRIP_CATS.filter(([k])=>tt.byCat[k]).map(([k,l,e])=>`<div class="catbar"><span class="em">${e}</span><div class="n">${l}<div class="bar"><i style="width:${tt.byCat[k]/tt.loc*100}%"></i></div></div><span class="v num">${fmtCur(tt.byCat[k],C)}</span></div>`).join("")}`:""}
+      ${t.items.length?`<div class="section-label" style="margin-top:14px">Movimientos</div>${[...t.items].sort((a,b)=>a.date<b.date?1:-1).map(it=>{const ct=TRIP_CATS.find(x=>x[0]===it.cat)||TRIP_CATS[5];return `<div class="fitem"><span class="em">${ct[2]}</span><div class="info"><div class="name">${esc(it.note||ct[1])}</div><div class="meta num">${esc(clean(fShort.format(fromStr(it.date))))} · ${it.pay==="tarjeta"?"💳 tarjeta":it.pay==="debito"?"🏧 débito":"💵 efectivo"}${it.payer&&t.people.length?" · pagó "+esc(it.payer):""} · ${usdFmt(it.usd)}${it.ars?" · "+money(it.ars):""}</div></div><span class="v num">${fmtCur(it.amt,C)}</span><button class="del" data-tgrm="${it.id}" aria-label="Eliminar">×</button></div>`;}).join("")}`:""}`;
+  } else if(tripTab==="calc"){
+    body=`<p class="muted" style="margin:10px 0 6px;font-size:13.5px">Escribí un precio en ${esc(curInfo(C)[1].toLowerCase())} y te digo cuánto es.</p><input class="input num" id="tcIn" inputmode="decimal" placeholder="Ej: 50" style="font-size:20px"><div id="tcOut" class="calcout"></div>`;
+  } else if(tripTab==="cuentas"){
+    const {bal,out}=tripBalances(t);
+    body=`<p class="muted" style="margin:10px 0 6px;font-size:13.5px">Saldo de cada uno (lo que pagó menos lo que le toca):</p>${Object.entries(bal).map(([p,v])=>`<div class="cardrow"><span>${esc(p)}</span><b class="num" style="color:${v>=0?"var(--green-ink)":"var(--warn)"}">${v>=0?"+":"−"}${fmtCur(Math.abs(v),C)}</b></div>`).join("")}
+      <div class="section-label" style="margin-top:14px">Para quedar a mano</div>${out.length?out.map(([a,b,m])=>`<div class="movebox" style="margin-top:6px">👉 ${a==="Yo"?"Vos le pasás":`<b>${esc(a)}</b> le pasa`} <b>${fmtCur(m,C)}</b> a <b>${b==="Yo"?"vos":esc(b)}</b>${lpu?` <span class="muted">(${usdFmt(m/lpu)})</span>`:""}</div>`).join(""):`<p class="muted" style="margin:4px 0 0">Están todos a mano. 🤝</p>`}
+      <p class="muted" style="margin:10px 0 0;font-size:12.5px">Al anotar cada gasto elegís quién pagó y entre quiénes se divide.</p>`;
+  } else {
+    const done=t.check.filter(x=>x.d).length;
+    body=`<p class="muted" style="margin:10px 0 6px;font-size:13.5px">${done} de ${t.check.length} listos</p>${t.check.map((x,i)=>`<label class="checkline" style="margin:0;padding:8px 0;border-top:1px solid var(--line)"><input type="checkbox" data-ck="${i}"${x.d?" checked":""}> <span style="flex:1${x.d?";text-decoration:line-through;color:var(--muted)":""}">${esc(x.t)}</span><button class="del" data-ckrm="${i}" aria-label="Quitar">×</button></label>`).join("")}
+      <div class="new-row"><input class="input" id="ckNew" placeholder="Agregar algo a la lista" maxlength="60"><button class="btn" id="ckAdd" style="flex:0 0 auto;width:auto;padding:0 16px">+</button></div>`;
+  }
+  el.innerHTML=`<div class="card-head"><h2>✈️ ${esc(t.name)}</h2><button class="link" data-tripback>‹ Viajes</button></div>
+   <p class="muted" style="margin:2px 0 8px;font-size:13px">${esc(curInfo(C)[1])}${t.start?" · "+esc(clean(fShort.format(fromStr(t.start))))+(t.end?" → "+esc(clean(fShort.format(fromStr(t.end)))):""):""}</p>
+   <div class="tripsum"><div><span>Gastado</span><b class="num">${fmtCur(tt.loc,C)}</b><small class="num">${usdFmt(tt.usd)} · ${money(tt.ars)}</small></div>
+    ${t.budget?`<div><span>Te queda</span><b class="num" style="color:${left<0?"var(--warn)":"var(--ink)"}">${fmtCur(left,C)}</b><small class="num">${daysLeft&&left>0?`≈ ${fmtCur(left/daysLeft,C)} por día (${daysLeft} ${daysLeft===1?"día":"días"})`:`de ${fmtCur(t.budget,C)}`}</small></div>`:""}</div>
+   ${t.budget?`<div class="bar" style="margin-top:8px"><i style="width:${Math.min(100,tt.loc/t.budget*100)}%;background:${tt.loc>t.budget?"var(--warn)":tt.loc>t.budget*0.8?"#e0a000":"var(--green)"}"></i></div>`:""}
+   <details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--green-ink)">💱 Cotización: ${lpu?`1 US$ = ${fmtCur(lpu,C)}${+t.manualRate>0?" (a mano)":""}`:"sin cotización"}</summary>
+     <p class="muted" style="font-size:12.5px;margin:6px 0">${C!=="USD"?(autoRate?`Automática: 1 US$ = ${fmtCur(autoRate,C)} (${fxw?new Date(fxw.at).toLocaleDateString("es-AR"):""}).`:"Todavía no tengo la cotización automática."):""} Para pasar a pesos uso el <b>dólar tarjeta</b> en los pagos con tarjeta y el <b>dólar ${esc(fxName(t.cashFx||"blue"))}</b> en efectivo y débito.${fxwErr?` <span class="err">${esc(fxwErr)}</span>`:""}</p>
+     ${C!=="USD"?`<label class="field" style="margin:0"><span>Cotización a mano (lo que te dieron en la casa de cambio): 1 US$ =</span><input class="input num" id="trManual" inputmode="decimal" placeholder="${autoRate?String(Math.round(autoRate*100)/100).replace(".",","):""}" value="${+t.manualRate>0?String(t.manualRate).replace(".",","):""}"></label>`:""}
+     <label class="field" style="margin:8px 0 0"><span>Dólar para efectivo y débito</span><select class="input" id="trCashFx">${["blue","bolsa","oficial","cripto"].map(k=>`<option value="${k}"${(t.cashFx||"blue")===k?" selected":""}>${fxName(k)}</option>`).join("")}</select></label>
+     <button class="link" id="trDel" style="color:var(--warn);margin-top:10px">Eliminar este viaje</button></details>
+   <div class="segment" style="margin:12px 0 0">${tabs.map(([k,l])=>`<button data-ttab="${k}" class="${tripTab===k?"on":""}">${l}</button>`).join("")}</div>
+   ${body}`;
+  // eventos
+  el.querySelector("[data-tripback]").onclick=()=>{tripOpen=null;renderTrips();};
+  el.querySelectorAll("[data-ttab]").forEach(b=>b.onclick=()=>{tripTab=b.dataset.ttab;renderTrips();});
+  if($("trManual")) $("trManual").onchange=()=>{t.manualRate=parseUSD($("trManual").value);persistFin();renderTrips();};
+  $("trCashFx").onchange=()=>{t.cashFx=$("trCashFx").value;persistFin();renderTrips();};
+  $("trDel").onclick=()=>{const i=fin.trips.findIndex(x=>x.id===t.id); const [x]=fin.trips.splice(i,1); tripOpen=null; persistFin(); renderTrips(); toast(`Eliminaste ${x.name}`,"Deshacer",()=>{fin.trips.splice(i,0,x);persistFin();renderTrips();});};
+  if(tripTab==="gastos"){
+    const conv=()=>{ const a=parseUSD($("tgAmt").value); const cv=a&&tripConvert(t,a,$("tgPay").value); $("tgConv").innerHTML=!a?"":cv?`= <b>${usdFmt(cv.usd)}</b>${cv.ars?` · <b>${money(cv.ars)}</b> (dólar ${esc(fxName(cv.kind))})`:" · falta la cotización del dólar en pesos"}`:"Falta la cotización de esta moneda: ponela a mano en 💱 Cotización."; };
+    $("tgAmt").oninput=conv; $("tgPay").onchange=()=>{tripPay=$("tgPay").value;conv();};
+    $("tgCats").onclick=e=>{const c=e.target.closest("[data-tc]");if(!c)return;tripCat=c.dataset.tc;$("tgCats").querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",x===c));};
+    if($("tgSplit")) $("tgSplit").onclick=e=>{const c=e.target.closest("[data-sp]");if(c)c.classList.toggle("on");};
+    $("tgAdd").onclick=()=>{ const a=parseUSD($("tgAmt").value); if(!(a>0)){$("tgErr").hidden=false;$("tgErr").textContent="Poné el monto.";return;}
+      const cv=tripConvert(t,a,$("tgPay").value)||{usd:0,ars:0,lpu:0,apu:0};
+      const it={id:uid(),date:$("tgDate").value||today,amt:a,cat:tripCat,pay:$("tgPay").value,note:$("tgNote").value.trim().slice(0,80),usd:cv.usd,ars:cv.ars,lpu:cv.lpu,apu:cv.apu,
+        ...(t.people.length?{payer:$("tgPayer").value,split:[...$("tgSplit").querySelectorAll(".chip.on")].map(x=>x.dataset.sp)}:{})};
+      t.items.push(it); persistFin(); renderTrips(); toast(`Anotaste ${fmtCur(a,C)}`,"Deshacer",()=>{t.items=t.items.filter(x=>x.id!==it.id);persistFin();renderTrips();}); };
+    el.querySelectorAll("[data-tgrm]").forEach(b=>b.onclick=()=>{const i=t.items.findIndex(x=>x.id===b.dataset.tgrm); const [x]=t.items.splice(i,1); persistFin(); renderTrips(); toast("Eliminaste el gasto","Deshacer",()=>{t.items.splice(i,0,x);persistFin();renderTrips();});});
+    conv();
+  } else if(tripTab==="calc"){
+    const out=()=>{ const a=parseUSD($("tcIn").value); if(!a){$("tcOut").innerHTML="";return;} const e=tripConvert(t,a,"efectivo"), k=tripConvert(t,a,"tarjeta");
+      $("tcOut").innerHTML=!e?`<p class="err">Falta la cotización de esta moneda: ponela a mano en 💱 Cotización.</p>`:`<div class="cardrow"><span>En dólares</span><b class="num">${usdFmt(e.usd)}</b></div><div class="cardrow"><span>En pesos, pagando en efectivo<small>dólar ${esc(fxName(e.kind))}</small></span><b class="num">${e.ars?money(e.ars):"–"}</b></div><div class="cardrow"><span>En pesos, pagando con tarjeta<small>dólar tarjeta</small></span><b class="num">${k.ars?money(k.ars):"–"}</b></div>`; };
+    $("tcIn").oninput=out; $("tcIn").focus();
+  } else if(tripTab==="lista"){
+    el.querySelectorAll("[data-ck]").forEach(c=>c.onchange=()=>{t.check[+c.dataset.ck].d=c.checked;persistFin();renderTrips();});
+    el.querySelectorAll("[data-ckrm]").forEach(b=>b.onclick=e=>{e.preventDefault();t.check.splice(+b.dataset.ckrm,1);persistFin();renderTrips();});
+    const add=()=>{const v=$("ckNew").value.trim(); if(!v) return; t.check.push({t:v.slice(0,60),d:false}); persistFin(); renderTrips();};
+    $("ckAdd").onclick=add; $("ckNew").onkeydown=e=>{if(e.key==="Enter")add();};
+  }
+}
+
 let finPay="efectivo";
 const PAY_BASE=[["efectivo","💵 Efectivo"],["debito","🏧 Débito"],["transf","📲 Transferencia / Mercado Pago"]];
 const PAY_GEN=[["visa","💳 Visa","Visa"],["master","💳 Mastercard","Mastercard"],["amex","💳 American Express","American Express"]];
@@ -1742,7 +1869,7 @@ function finTotals(a,b){
   return {total:g+sv+qv,gastos:g,subs:sv,cuotas:qv,qc,byCat,items:its,charges:ch,inc,incs,ich,bal:inc-(g+sv+qv)};
 }
 function incCatOf(k){return INC_CATS.find(c=>c[0]===k)||INC_CATS[INC_CATS.length-1];}
-function persistFin(){ if(remote()) queueWrite("finance",{type:"finance",subs:clone(fin.subs),budget:+fin.budget||0,incFix:clone(fin.incFix||[]),goals:clone(fin.goals||[]),cuotas:clone(fin.cuotas||[]),cards:clone(fin.cards||[]),fxType:fin.fxType||"tarjeta"}); else saveLocal(); }
+function persistFin(){ if(remote()) queueWrite("finance",{type:"finance",subs:clone(fin.subs),budget:+fin.budget||0,incFix:clone(fin.incFix||[]),goals:clone(fin.goals||[]),cuotas:clone(fin.cuotas||[]),cards:clone(fin.cards||[]),trips:clone(fin.trips||[]),fxType:fin.fxType||"tarjeta"}); else saveLocal(); }
 function persistFinMonth(m){ if(remote()) queueWrite("fin-"+m,{type:"finmonth",month:m,items:clone(getFinMonth(m).items),inc:clone(getFinMonth(m).inc||[])}); else saveLocal(); }
 function renderFinanzas(){
   fxFetch(false);
@@ -1774,7 +1901,7 @@ function renderFinanzas(){
     <div class="chips" id="fCats" style="margin-top:10px">${isInc?INC_CATS.map(([k,l,e])=>`<button class="chip${incCat===k?" on":""}" data-icat="${k}">${e} ${esc(l)}</button>`).join(""):FIN_CATS.filter(x=>x[0]!=="suscripciones").map(([k,l,e])=>`<button class="chip${finCat===k?" on":""}" data-fcat="${k}">${e} ${esc(l)}</button>`).join("")}</div>
     <input class="input" id="fNote" placeholder="${isInc?"Detalle (opcional): ej. sueldo de noviembre":"Detalle (opcional): ej. cena con amigos"}" maxlength="80">
     <button class="btn" id="fAddBtn" style="margin-top:10px">${isInc?"Agregar ingreso":"Agregar gasto"}</button><p class="err" id="fErr" hidden></p>`;
-  renderFx(); renderCards(); renderCuotas();
+  renderFx(); renderCards(); renderCuotas(); renderTrips();
   // suscripciones
   const act=fin.subs.filter(x=>!x.paused); const monthly=act.reduce((acc,x)=>acc+(x.cycle==="anual"?(+x.amount||0)/12:(+x.amount||0)),0);
   const nextOf=sb=>{const ch=subCharges(t,addDays(t,400)).find(cc=>cc.sub===sb);return ch?ch.date:null;};
