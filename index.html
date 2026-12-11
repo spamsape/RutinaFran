@@ -408,6 +408,7 @@
     <section class="card">
       <div class="card-head" style="margin-bottom:10px"><h2>Agua</h2><span class="num" id="waterTxt"></span></div>
       <div class="glasses" id="glasses"></div>
+      <details id="waterCfg" style="margin-top:10px"><summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--green-ink)">⚙️ Cambiar meta de agua</summary><div id="waterCfgBody"></div></details>
     </section>
     <section class="card">
       <h2>Últimos 7 días</h2>
@@ -737,6 +738,39 @@ for(const a of [
  ["Menta granizada",245,3.5,30,12.5],["Mascarpone con frutos rojos",230,3.5,28,11.5],["Pistacho",250,5,27,13.5],["Cereza / frutos rojos a la crema",195,3,29,7.5],
 ]){ const [g,kc,pp,cc,ff]=a; FOODS.push({name:`Helado: ${g}`,cat:"dulce",kcal:kc,p:pp,c:cc,f:ff,portion:"1 cucurucho de 2 gustos (120 g)",pg:120,unit:"g",ug:60,u:["bocha","bochas"],pkg:0,
   extra:[["¼ kg",250],["½ kg",500],["1 kg",1000]],note:"aprox.",kw:"heladeria daniel freddo grido cucurucho cuarto artesanal"}); }
+
+// Tragos y bebidas con alcohol (por vaso o medida típica). Las calorías incluyen las del alcohol (7 kcal/g), que no son proteína, carbos ni grasa.
+for(const a of [
+ ["Fernet con coca común",290,0,40,0,350,"vaso","vasos","70 ml de fernet + coca"],
+ ["Fernet con coca zero",180,0,12,0,350,"vaso","vasos","70 ml de fernet + coca sin azúcar"],
+ ["Vodka con jugo de naranja",200,1,21,0,250,"vaso","vasos","50 ml de vodka"],
+ ["Vodka con Speed",225,0,28,0,300,"vaso","vasos","50 ml de vodka + 250 ml"],
+ ["Vodka con energizante sin azúcar",120,0,2,0,300,"vaso","vasos","50 ml de vodka (tipo Red Bull sugarfree)"],
+ ["Jägermeister con Speed o Red Bull",240,0,34,0,300,"vaso","vasos","50 ml de Jäger + 250 ml"],
+ ["Shot de Jägermeister",100,0,8,0,40,"shot","shots",""],
+ ["Gin tonic",185,0,18,0,250,"vaso","vasos","50 ml de gin + tónica"],
+ ["Gin tonic con tónica light",120,0,2,0,250,"vaso","vasos","50 ml de gin"],
+ ["Campari con naranja",190,1,24,0,200,"vaso","vasos","50 ml de Campari"],
+ ["Aperol spritz",170,0,17,0,250,"copa","copas",""],
+ ["Gancia con Sprite",160,0,24,0,250,"vaso","vasos",""],
+ ["Cuba libre (ron con coca)",195,0,21,0,250,"vaso","vasos","50 ml de ron"],
+ ["Caipirinha / caipiroska",250,0,25,0,250,"vaso","vasos","con azúcar"],
+ ["Mojito",220,0,24,0,300,"vaso","vasos",""],
+ ["Daiquiri de frutilla",250,0.5,35,0,300,"copa","copas",""],
+ ["Whisky",115,0,0,0,50,"medida","medidas","50 ml"],
+ ["Shot de tequila",95,0,0,0,40,"shot","shots",""],
+ ["Cerveza rubia (lata 473 ml)",205,2,17,0,473,"lata","latas",""],
+ ["Cerveza rubia (pinta 500 ml)",215,2,18,0,500,"pinta","pintas",""],
+ ["Cerveza rubia (porrón 330 ml)",140,1.5,12,0,330,"porrón","porrones",""],
+ ["Cerveza rubia (litro)",430,4,36,0,1000,"litro","litros",""],
+ ["Cerveza IPA (pinta 500 ml)",300,3,24,0,500,"pinta","pintas",""],
+ ["Cerveza sin alcohol (lata 473 ml)",95,1.5,20,0,473,"lata","latas",""],
+ ["Vino tinto",125,0,4,0,150,"copa","copas","150 ml"],
+ ["Vino blanco",120,0,4,0,150,"copa","copas","150 ml"],
+ ["Espumante / champagne",90,0,2,0,120,"copa","copas","120 ml"],
+ ["Sidra",75,0,9,0,150,"copa","copas","150 ml"],
+]){ const [name,kc,pp,cc,ff,g,u1,u2,det]=a, k=100/g;
+  FOODS.push({name,cat:"bebida",kcal:+(kc*k).toFixed(1),p:+(pp*k).toFixed(1),c:+(cc*k).toFixed(1),f:+(ff*k).toFixed(1),portion:`1 ${u1} (${g} ml)`,pg:g,unit:"ml",ug:g,u:[u1,u2],pkg:0,note:det?det+" · aprox.":"aprox.",kw:"trago alcohol boliche previa birra"}); }
 
 const MEALS = [["desayuno","Desayuno"],["almuerzo","Almuerzo"],["cena","Cena"],["postre","Postre"]];
 const LEGACY_MEALS = [["merienda","Merienda"],["snack","Colaciones"]];
@@ -1264,8 +1298,13 @@ function renderMeals(){
 }
 function renderWater(){
   const w=(days[current]&&days[current].water)||0;
-  $("waterTxt").textContent=`${w} de 8 vasos · ${(w*0.25).toLocaleString("es-AR")} L`;
-  $("glasses").innerHTML=Array.from({length:8},(_,i)=>`<button class="glass${i<w?" on":""}" data-water="${i+1}" aria-label="${i+1} vasos"></button>`).join("");
+  const ml=+profile.glassMl||250, goalL=+profile.waterL||2, n=Math.max(1,Math.ceil(goalL*1000/ml));
+  const L=x=>(Math.round(x*100)/100).toLocaleString("es-AR");
+  $("waterTxt").textContent=`${w} de ${n} vasos · ${L(w*ml/1000)} de ${L(goalL)} L`;
+  if(!$("waterCfg").open) $("waterCfgBody").innerHTML=`<div class="section-label" style="margin-top:10px">Cuánta agua por día</div><div class="chips" id="wL">${[1.5,2,2.5,3,3.5,4,4.5,5].map(x=>`<button class="chip${x===goalL?" on":""}" data-wl="${x}">${L(x)} L</button>`).join("")}</div>
+    <div class="section-label">Tamaño de tu vaso o botella</div><div class="chips" id="wMl">${[200,250,300,350,500,750,1000].map(x=>`<button class="chip${x===ml?" on":""}" data-wml="${x}">${x>=1000?"1 L":x+" ml"}</button>`).join("")}</div>
+    <p class="muted" style="margin:0;font-size:12.5px">Con ${L(goalL)} L y vasos de ${ml} ml son <b>${n} vasos</b> por día. Referencia: unos 35 ml por kg de peso, y más si entrenás o hace calor.</p>`;
+  $("glasses").innerHTML=Array.from({length:n},(_,i)=>`<button class="glass${i<w?" on":""}" data-water="${i+1}" aria-label="${i+1} vasos"></button>`).join("");
 }
 function renderWeekChart(){
   const goal=+profile.kcal||2000; const list=[];
@@ -1711,7 +1750,8 @@ function renderTrips(){
   const tabs=[["gastos","Gastos"],["calc","Calculadora"],...(t.people.length?[["cuentas","Cuentas"]]:[]),["lista","Lista"]];
   let body="";
   if(tripTab==="gastos"){
-    body=`<div class="new-row" style="margin-top:10px"><input class="input num" id="tgAmt" inputmode="decimal" placeholder="Monto en ${esc(curInfo(C)[2])}" style="font-size:17px"><input class="input" id="tgDate" type="date" value="${t.start&&today<t.start?t.start:today}" style="flex:0 0 140px"></div>
+    body=`<input class="input num" id="tgAmt" inputmode="decimal" placeholder="Monto en ${esc(curInfo(C)[2])}" style="font-size:24px;font-weight:700;margin-top:10px">
+      <div class="new-row" style="margin-top:8px;align-items:center"><label style="font-size:14px;font-weight:600;flex:0 0 52px">Fecha</label><input class="input" id="tgDate" type="date" value="${t.start&&today<t.start?t.start:today}" style="flex:1;font-size:14px"></div>
       <p class="muted num" id="tgConv" style="margin:6px 0 0;font-size:13px"></p>
       <div class="chips" id="tgCats" style="margin-top:8px">${TRIP_CATS.map(([k,l,e])=>`<button class="chip${tripCat===k?" on":""}" data-tc="${k}">${e} ${l}</button>`).join("")}</div>
       <div class="new-row" style="margin-top:0"><select class="input" id="tgPay"><option value="efectivo"${tripPay==="efectivo"?" selected":""}>💵 Efectivo</option><option value="tarjeta"${tripPay==="tarjeta"?" selected":""}>💳 Tarjeta de crédito</option><option value="debito"${tripPay==="debito"?" selected":""}>🏧 Débito</option></select>
@@ -1917,7 +1957,8 @@ function renderFinanzas(){
   const defDate=m===t.slice(0,7)?t:b;
   const isInc=finKind==="ingreso";
   $("finAdd").innerHTML=`<div class="segment" id="fKind" style="margin-bottom:12px"><button data-fk="gasto" class="${!isInc?"on":""}">− Gasto</button><button data-fk="ingreso" class="${isInc?"on":""}">+ Ingreso</button></div>
-    <div class="new-row" style="margin-top:0"><select class="input" id="fCur" style="flex:0 0 74px;padding:0 6px"><option value="ars">$</option><option value="usd"${finCur==="usd"?" selected":""}>US$</option></select><input class="input num" id="fAmt" inputmode="decimal" placeholder="${isInc?"Monto: ej. 650.000":"Monto: ej. 18.500"}" style="font-size:17px;min-width:0"><input class="input" id="fDate" type="date" value="${defDate}" max="${t}" style="flex:0 0 140px"></div>
+    <div class="new-row" style="margin-top:0"><select class="input" id="fCur" style="flex:0 0 78px;padding:0 6px;font-size:16px"><option value="ars">$</option><option value="usd"${finCur==="usd"?" selected":""}>US$</option></select><input class="input num" id="fAmt" inputmode="decimal" placeholder="${isInc?"Ej: 650.000":"Ej: 18.500"}" style="font-size:24px;font-weight:700;min-width:0;flex:1"></div>
+    <div class="new-row" style="margin-top:8px;align-items:center"><label style="font-size:14px;font-weight:600;flex:0 0 52px">Fecha</label><input class="input" id="fDate" type="date" value="${defDate}" max="${t}" style="flex:1;font-size:14px"></div>
     <p class="muted num" id="fConv" style="margin:6px 0 0;font-size:13px" ${finCur==="usd"?"":"hidden"}></p>
     ${isInc?"":`<div class="new-row" style="margin-top:8px;align-items:center"><label style="font-size:14px;font-weight:600;flex:0 0 52px">Con</label><select class="input" id="fPay" style="flex:1">${PAY_BASE.map(([k,l])=>`<option value="${k}"${finPay===k?" selected":""}>${l}</option>`).join("")}<optgroup label="Tarjeta de crédito">${(fin.cards||[]).map(c=>`<option value="${c.id}"${finPay===c.id?" selected":""}>💳 ${esc(c.name)}</option>`).join("")}${PAY_GEN.map(([k,l])=>`<option value="${k}"${finPay===k?" selected":""}>${l}</option>`).join("")}</optgroup><option value="__new">+ Cargar mi tarjeta con cierre y vencimiento (opcional)…</option></select></div>
     <div class="new-row" style="margin-top:8px;align-items:center"><label style="font-size:14px;font-weight:600;flex:0 0 52px">Pago</label><select class="input" id="fCuotas" style="flex:1"><option value="1">En 1 pago (contado/débito)</option>${[2,3,4,6,9,12,18,24].map(n=>`<option value="${n}">En ${n} cuotas</option>`).join("")}</select></div>
@@ -2123,6 +2164,7 @@ function renderSearch(){
 }
 function drawResults(qs){
   const out=$("results"); const n=norm(qs.trim()); let html="";
+  if(!n||/trago|alcohol|fernet|vodka|gin|ron|whisky|tequila|jager|campari|gancia|aperol|previa|boliche|speed|red ?bull/.test(n)) html+=`<button class="row" data-trago="1" style="background:#f8f6f0"><div class="info"><div class="name">🍹 Armar mi trago</div><div class="meta">Elegís bebida, acompañante, vaso y proporción (ej. 30/70)</div></div><span class="kcal">›</span></button>`;
   if(!n){
     const rec=recents();
     if(rec.length) html+=`<div class="section-label">Recientes · un toque y se agrega</div>`+rec.map((e,i)=>`<button class="row" data-rec="${i}"><div class="info"><div class="name">${esc(e.name)}</div><div class="meta">${esc(e.amount||"")}</div></div><span class="kcal num">${r0(e.kcal)} kcal</span></button>`).join("");
@@ -2133,6 +2175,7 @@ function drawResults(qs){
   if(n&&!list.length) html+=`<p class="muted" style="padding:10px 4px">No lo encontré en la lista. Probá en <b>Foto / IA</b> describiéndolo, o armalo en <b>Armar plato</b>.</p>`;
   out.innerHTML=html;
   out.onclick=e=>{
+    if(e.target.closest("[data-trago]")){renderTrago();return;}
     const r=e.target.closest("[data-rec]"); if(r){const it=recents()[+r.dataset.rec]; addEntries(addMeal,[it]); closeSheet(); toast(`Agregaste ${it.name}`); return;}
     const f=e.target.closest("[data-food]"); if(f) renderAmount(FOODS[+f.dataset.food]);
   };
@@ -2156,7 +2199,7 @@ function renderAmount(food){
   let curN=food.ug?Math.round(food.pg/food.ug):0, sz=1, szl="mediana";
   const unitLab=()=>`${curN} ${curN===1?food.u[0]:food.u[1]}${food.bake&&sz!==1?`, tamaño ${szl==="chica"?"chico":"grande"}`:""}`;
   let lab=food.ug?unitLab():"";
-  const calc=()=>{const g=+$("grams").value||0;const k=g/100;return {name:food.name,amount:lab?`${lab} (${r0(g)} g)`:`${r0(g)} ${food.unit}`,kcal:food.kcal*k,p:food.p*k,c:food.c*k,f:food.f*k,cat:food.cat,g};};
+  const calc=()=>{const g=+$("grams").value||0;const k=g/100;return {name:food.name,amount:lab?`${lab} (${r0(g)} ${food.unit})`:`${r0(g)} ${food.unit}`,kcal:food.kcal*k,p:food.p*k,c:food.c*k,f:food.f*k,cat:food.cat,g};};
   const upd=()=>{const x=calc();$("amtPrev").innerHTML=`<div><b>${r0(x.kcal)}</b><span>kcal</span></div><div><b>${r0(x.p)}</b><span>proteína</span></div><div><b>${r0(x.c)}</b><span>carbos</span></div><div><b>${r0(x.f)}</b><span>grasas</span></div>`;};
   upd(); bindMealPicker();
   $("grams").oninput=()=>{lab="";document.querySelectorAll("#portions .chip").forEach(c=>c.classList.remove("on"));upd();};
@@ -2168,6 +2211,42 @@ function renderAmount(food){
   $("back").onclick=renderSearch;
   $("addFood").onclick=()=>{const x=calc(); if(x.g<=0) return; if($("aSave").checked) saveFav(x,true);
     addEntries(addMeal,[x]); closeSheet(); toast(`Agregaste ${food.name}`);};
+}
+
+/* ---------- Armar trago: vaso + proporción (ej. 70/30) ---------- */
+// kcal y carbos por 100 ml (aprox.)
+const ALCS=[["fernet","Fernet",240,6],["vodka","Vodka",220,0],["gin","Gin",220,0],["ron","Ron",220,0],["whisky","Whisky",220,0],["tequila","Tequila",210,0],["jager","Jägermeister",245,13],["campari","Campari",235,24],["gancia","Gancia",160,14],["aperol","Aperol",145,16]];
+const MIXS=[["coca","Coca-Cola común",42,10.6],["cocazero","Coca-Cola zero",0.3,0],["speed","Speed (con azúcar)",46,11],["energsz","Energizante sin azúcar",3,0.5],["redbull","Red Bull",46,11],["naranja","Jugo de naranja",45,10],["tonica","Tónica",34,8.5],["tonicalight","Tónica light",2,0.4],["sprite","Sprite / lima-limón",40,10],["spritezero","Sprite zero",0.5,0],["pomelo","Pomelo (tipo Paso de los Toros)",38,9.5],["soda","Soda o agua",0,0]];
+let trg={alc:"fernet",mix:"coca",ml:300,pct:30,n:1};
+function tragoCalc(){ const a=ALCS.find(x=>x[0]===trg.alc), m=MIXS.find(x=>x[0]===trg.mix); const am=trg.ml*trg.pct/100, mm=trg.ml-am;
+  const k1=(am*a[2]+mm*m[2])/100, c1=(am*a[3]+mm*m[3])/100; return {a,m,am,mm,kcal:k1*trg.n,c:c1*trg.n,k1}; }
+function renderTrago(preset){
+  if(preset) trg={...trg,...preset};
+  const b=$("addBody"); b.onclick=null;
+  const sel=(id,list,v)=>`<select class="input" id="${id}">${list.map(x=>`<option value="${x[0]}"${x[0]===v?" selected":""}>${x[1]}</option>`).join("")}</select>`;
+  b.innerHTML=`<button class="chip" id="back" style="margin-bottom:12px">‹ Volver</button>
+    <h4 style="margin:0 0 4px;font-size:17px">🍹 Armar mi trago</h4>
+    <p class="muted" style="margin:0 0 10px;font-size:13px">Elegí la bebida, el acompañante, el tamaño del vaso y la proporción. Es aproximado.</p>
+    <div class="new-row" style="margin-top:0"><label class="field" style="margin:0;flex:1"><span>Bebida</span>${sel("tgA",ALCS,trg.alc)}</label><label class="field" style="margin:0;flex:1"><span>Con</span>${sel("tgM",MIXS,trg.mix)}</label></div>
+    <div class="section-label" style="margin-top:10px">Tamaño del vaso</div>
+    <div class="chips" id="tgMl">${[200,250,300,350,400,500].map(x=>`<button class="chip${x===trg.ml?" on":""}" data-ml="${x}">${x} ml</button>`).join("")}<input class="input num" id="tgMlIn" type="number" inputmode="numeric" placeholder="otro" value="${[200,250,300,350,400,500].includes(trg.ml)?"":trg.ml}" style="width:80px;height:36px;padding:0 8px"></div>
+    <div class="section-label">Proporción (bebida / acompañante)</div>
+    <div class="chips" id="tgPct">${[20,25,30,40,50].map(x=>`<button class="chip${x===trg.pct?" on":""}" data-pct="${x}">${x}/${100-x}</button>`).join("")}</div>
+    <div class="section-label">Cuántos vasos</div>
+    <div class="chips" id="tgN">${[1,2,3,4,5,6].map(x=>`<button class="chip${x===trg.n?" on":""}" data-n="${x}">${x}</button>`).join("")}</div>
+    <p class="muted num" id="tgDet" style="margin:0 0 8px;font-size:13px"></p>
+    <div class="preview num" id="amtPrev"></div>
+    ${mealPicker()}
+    <button class="btn" id="addFood">Agregar</button>`;
+  const upd=()=>{ const r=tragoCalc(); $("tgDet").innerHTML=`Cada vaso: ${r0(r.am)} ml de ${esc(r.a[1].toLowerCase())} + ${r0(r.mm)} ml de ${esc(r.m[1].toLowerCase())} = <b>${r0(r.k1)} kcal</b>`;
+    $("amtPrev").innerHTML=`<div><b>${r0(r.kcal)}</b><span>kcal</span></div><div><b>0</b><span>proteína</span></div><div><b>${r0(r.c)}</b><span>carbos</span></div><div><b>0</b><span>grasas</span></div>`; };
+  const chipGrp=(id,attr,key)=>$(id).onclick=e=>{const c=e.target.closest(`[data-${attr}]`);if(!c)return;$(id).querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",x===c));trg[key]=+c.dataset[attr];if(id==="tgMl")$("tgMlIn").value="";upd();};
+  chipGrp("tgMl","ml","ml"); chipGrp("tgPct","pct","pct"); chipGrp("tgN","n","n");
+  $("tgMlIn").oninput=()=>{const v=Math.round(+$("tgMlIn").value); if(v>=30&&v<=2000){trg.ml=v;$("tgMl").querySelectorAll(".chip").forEach(x=>x.classList.remove("on"));upd();}};
+  $("tgA").onchange=()=>{trg.alc=$("tgA").value;upd();}; $("tgM").onchange=()=>{trg.mix=$("tgM").value;upd();};
+  upd(); bindMealPicker(); $("back").onclick=renderSearch;
+  $("addFood").onclick=()=>{ const r=tragoCalc(); const name=`${r.a[1]} con ${r.m[1].replace(/\s*\(.*\)/,"").toLowerCase()}`;
+    addEntries(addMeal,[{name,amount:`${trg.n} ${trg.n===1?"vaso":"vasos"} de ${trg.ml} ml (${trg.pct}/${100-trg.pct})`,kcal:r.kcal,p:0,c:r.c,f:0,cat:"bebida"}]); closeSheet(); toast(`Agregaste ${name}`); };
 }
 const OILS=[[0,"Sin aceite / al horno"],[5,"Rocío o chorrito chico"],[10,"Chorrito (≈ 1 cdita grande)"],[14,"1 cda de aceite"],[28,"2 cdas (casi frito)"]];
 let plate=null;
@@ -3125,6 +3204,7 @@ document.addEventListener("click",e=>{
   const a=e.target.closest("[data-add]"); if(a){openAdd(a.dataset.add);return;}
   const d=e.target.closest("[data-del]"); if(d){deleteEntry(d.dataset.del);return;}
   const fv=e.target.closest("[data-fav]"); if(fv){toggleFavEntry(fv.dataset.fav);return;}
+  const wl=e.target.closest("[data-wl],[data-wml]"); if(wl){ if(wl.dataset.wl) profile.waterL=+wl.dataset.wl; else profile.glassMl=+wl.dataset.wml; persistProfile(); $("waterCfg").open=false; renderWater(); $("waterCfg").open=true; return; }
   const w=e.target.closest("[data-water]"); if(w){const day=getDay(current);const n=+w.dataset.water;day.water=day.water===n?n-1:n;persistDay(current);renderWater();return;}
   const tg=e.target.closest("[data-toggle]"); if(tg){if(current>todayStr()){toast("Las tareas se tachan el mismo día");return;}toggleDaily(tg.dataset.toggle);return;}
   const rd=e.target.closest("[data-rmdaily]"); if(rd){removeTask("d",rd.dataset.rmdaily);return;}
