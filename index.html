@@ -166,7 +166,10 @@
   @media (min-width:640px){.sheet{bottom:auto;top:50%;transform:translate(-50%,-50%);border-radius:22px;max-height:84vh}}
   .sheet-head{padding:16px 18px 10px;display:flex;justify-content:space-between;align-items:center;gap:10px}
   .sheet-head h3{margin:0;font-size:18px;font-family:Fraunces,serif}
-  .sheet-body{padding:0 18px 22px;overflow:auto}
+  .sheet-body{padding:0 18px 22px;overflow:auto;flex:1;min-height:0}
+  .sheet.tall{height:88vh;height:88dvh}
+  @media (min-width:640px){.sheet.tall{height:84vh}}
+  #q{position:sticky;top:0;z-index:2}
   .close{width:34px;height:34px;border-radius:10px;border:0;background:#f1eee6;font-size:18px}
   .tabs{display:flex;gap:4px;background:#f1eee6;padding:4px;border-radius:12px;margin:0 18px 12px}
   .tabs button{flex:1;border:0;background:transparent;border-radius:9px;padding:8px 4px;font-weight:600;font-size:13px;color:var(--muted);white-space:nowrap}
@@ -2101,10 +2104,16 @@ function toast(text,actionLabel,action){
 function openSheet(title, bodyHtml, opts={}){
   const s=$("sheet");
   s.innerHTML=`<div class="sheet-head"><h3>${esc(title)}</h3><button class="close" aria-label="Cerrar">×</button></div>${opts.tabs||""}<div class="sheet-body">${bodyHtml}</div>`;
-  s.hidden=false; $("backdrop").hidden=false;
+  s.hidden=false; $("backdrop").hidden=false; s.classList.toggle("tall",!!opts.tall); fitSheet();
   s.querySelector(".close").onclick=closeSheet;
   document.body.style.overflow="hidden";
 }
+// Con el teclado del celular abierto, la hoja se acomoda al espacio visible (si no, queda tapada por el teclado)
+function fitSheet(){ const s=$("sheet"), vv=window.visualViewport; if(!s||s.hidden||!vv) return;
+  const kb=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);
+  if(kb>60&&window.innerWidth<640){ s.style.bottom=kb+"px"; s.style.height=s.classList.contains("tall")?Math.round(vv.height-8)+"px":""; s.style.maxHeight=Math.round(vv.height-8)+"px"; }
+  else { s.style.bottom=""; s.style.height=""; s.style.maxHeight=""; } }
+if(window.visualViewport){ visualViewport.addEventListener("resize",fitSheet); visualViewport.addEventListener("scroll",fitSheet); }
 function closeSheet(){ $("sheet").hidden=true; $("backdrop").hidden=true; document.body.style.overflow=""; if(aiAbort) aiAbort.abort(); }
 $("backdrop").onclick=closeSheet;
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("sheet").hidden) closeSheet();});
@@ -2116,7 +2125,7 @@ function guessMeal(){const h=new Date().getHours();return h<11?"desayuno":h<17?"
 function openAdd(meal){
   addMeal=meal; addTab=(favs.length||recipes.some(r=>r.kcal)||frequent().length)?"favs":"buscar";
   const tabs=`<div class="tabs" id="addTabs"><button data-tab="favs">Mi menú</button><button data-tab="buscar">Buscar</button><button data-tab="ia">Foto / IA ✨</button><button data-tab="manual">Armar plato</button></div>`;
-  openSheet("Agregar a "+mealLabel(meal).toLowerCase(),`<div id="addBody"></div>`,{tabs});
+  openSheet("Agregar a "+mealLabel(meal).toLowerCase(),`<div id="addBody"></div>`,{tabs,tall:true});
   $("addTabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(b){if(aiAbort)aiAbort.abort();addTab=b.dataset.tab;renderAddTab();}};
   renderAddTab();
 }
