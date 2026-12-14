@@ -293,6 +293,8 @@
   .fxhead{font-size:12px;color:var(--muted);border-top:0;padding-bottom:2px}
   .movebox{background:#f8f6f0;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:13.5px;line-height:1.45}
   .movebox .chips{margin-bottom:0}
+  .pplbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+  .pplbar .chip{margin:0}
   .tripsum{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .tripsum div{background:#f8f6f0;border-radius:12px;padding:10px}
   .tripsum span{display:block;font-size:12px;color:var(--muted)} .tripsum b{display:block;font-size:17px;margin-top:2px} .tripsum small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
@@ -440,6 +442,7 @@
     <section class="card" id="finInc"></section>
     <section class="card" id="finGoals"></section>
     <section class="card" id="finTrips"></section>
+    <section class="card" id="finJuntas"></section>
   </main>
 
   <!-- RECETAS -->
@@ -1006,7 +1009,7 @@ function startFb(u){
   let first=true;
   fbRoot.on("value",snap=>{
     const v=snap.val();
-    if(first){ first=false;
+    if(first){ first=false; setTimeout(importFromURL,0);
       if(!v){ // cuenta nueva: si hay datos de este dispositivo (de antes de tener cuenta), se pregunta
         let had=false; try{had=!!localStorage.getItem("cc-data")&&!localStorage.getItem("cc-asked-"+u.uid);}catch(e){}
         render(); setSync("Guardado en tu cuenta · "+(u.email||""));
@@ -1014,11 +1017,10 @@ function startFb(u){
         return; }
     }
     if(v) applyRemote(Object.entries(v).map(([id,data])=>({id,data})));
-    subscribeChallenges(); publishChallengesSoon();
+    subscribeChallenges(); publishChallengesSoon(); subscribeTrips();
     saveLocalSoon(); setSync("Guardado en tu cuenta · "+(u.email||"")); render();
   },err=>setSync("No se pudo leer tu cuenta ("+((err&&err.code)||"error")+"). Revisá las reglas de Firebase.",true));
   try{ firebase.database().ref(".info/connected").on("value",c=>{ if(c.val()===false&&fbUser) setSync("Sin conexión: se guarda cuando vuelva internet",true); }); }catch(e){}
-  importFromURL();
 }
 function askMigrate(u){
   const mark=()=>{try{localStorage.setItem("cc-asked-"+u.uid,"1");}catch(e){}};
@@ -1120,7 +1122,7 @@ function normalizeAll(){
   for(const k of Object.keys(days)){const d=days[k];d.entries=d.entries||[];d.done=d.done||[];}
   for(const k of Object.keys(weeks)){weeks[k].counts=weeks[k].counts||{};}
   for(const k of Object.keys(trains)){const t=trains[k];t.ex=(t.ex||[]).map(e=>({...e,sets:e.sets||[]}));}
-  fin={subs:[],budget:0,incFix:[],goals:[],cuotas:[],fxType:"tarjeta",...fin}; fin.subs=fin.subs||[]; fin.incFix=fin.incFix||[]; fin.goals=fin.goals||[]; fin.cuotas=fin.cuotas||[]; fin.cards=fin.cards||[]; fin.trips=(fin.trips||[]).map(t=>({people:[],items:[],check:[],...t,people:Object.values(t.people||{}),items:Object.values(t.items||{}).map(x=>({...x,split:Object.values(x.split||{}),...(x.shares?{shares:Object.values(x.shares)}:{})})),check:Object.values(t.check||{})}));
+  fin={subs:[],budget:0,incFix:[],goals:[],cuotas:[],fxType:"tarjeta",...fin}; fin.subs=fin.subs||[]; fin.incFix=fin.incFix||[]; fin.goals=fin.goals||[]; fin.cuotas=fin.cuotas||[]; fin.cards=fin.cards||[]; fin.trips=Object.values(fin.trips||{}).map(t=>t.shared?t:({people:[],items:[],check:[],...t,people:Object.values(t.people||{}),items:Object.values(t.items||{}).map(x=>({...x,split:Object.values(x.split||{}),...(x.shares?{shares:Object.values(x.shares)}:{})})),check:Object.values(t.check||{})}));
   for(const k of Object.keys(finMonths)){finMonths[k].items=finMonths[k].items||[];finMonths[k].inc=finMonths[k].inc||[];}
 }
 
@@ -1690,12 +1692,13 @@ function renderFx(){
 }
 
 /* ---------- Viajes ---------- */
-const CURS=[["BRL","Real (Brasil)","R$"],["CLP","Peso chileno","CLP$"],["UYU","Peso uruguayo","UY$"],["PYG","Guaraní (Paraguay)","₲"],["BOB","Boliviano","Bs"],
+const JUNTA_CATS=[["comida","Comida","🍖"],["bebida","Bebida","🍷"],["otros","Otros","📦"]];
+const CURS=[["ARS","Peso argentino","$"],["BRL","Real (Brasil)","R$"],["CLP","Peso chileno","CLP$"],["UYU","Peso uruguayo","UY$"],["PYG","Guaraní (Paraguay)","₲"],["BOB","Boliviano","Bs"],
  ["EUR","Euro","€"],["GBP","Libra esterlina","£"],["USD","Dólar (EE.UU.)","US$"],["MXN","Peso mexicano","MX$"],["COP","Peso colombiano","COL$"],["PEN","Sol peruano","S/"],
  ["JPY","Yen (Japón)","¥"],["CHF","Franco suizo","CHF"],["CAD","Dólar canadiense","CA$"],["AUD","Dólar australiano","AU$"]];
 const TRIP_CATS=[["comida","Comida","🍽️"],["aloj","Alojamiento","🏨"],["transp","Transporte","🚕"],["excur","Excursiones","🎟️"],["compras","Compras","🛍️"],["otros","Otros","📦"]];
 const TRIP_CHECK=["DNI / pasaporte vigente","Seguro de viaje","Pasajes","Reservas de alojamiento","Avisar al banco / tarjeta habilitada en el exterior","Efectivo en moneda local o dólares","Cargador y adaptador de enchufe","Chip o plan de datos","Remedios básicos","Copia de documentos en el celular"];
-let tripsShown=false, tripSplitMode="igual", tripOpen=null, tripTab="gastos", tripCat="comida", tripPay="efectivo", fxwBusy=false, fxwErr="", fxwTry=0;
+let tripsShownMap={viaje:false,juntada:false}, tripsShown=false, tripSplitMode="igual", tripOpen=null, tripTab="gastos", tripCat="comida", tripPay="efectivo", fxwBusy=false, fxwErr="", fxwTry=0;
 function curInfo(c){return CURS.find(x=>x[0]===c)||[c,c,c];}
 function curDec(c){return ["CLP","PYG","JPY","COP"].includes(c)?0:2;}
 function fmtCur(v,c){const d=curDec(c);return curInfo(c)[2]+" "+(+v||0).toLocaleString("es-AR",{minimumFractionDigits:0,maximumFractionDigits:d});}
@@ -1708,7 +1711,7 @@ async function fxwFetch(force){
     const rates={}; for(const [k] of CURS) if(j.rates[k]) rates[k]=j.rates[k]; rates.USD=1;
     try{localStorage.setItem("cc-fxw",JSON.stringify({at:Date.now(),rates}));}catch(e){} }
   catch(e){ fxwErr=STANDALONE?"No pude actualizar las monedas (¿sin internet?). Podés poner la cotización a mano en el viaje.":"Las cotizaciones en vivo funcionan en tu página de GitHub. Acá podés poner la cotización a mano en el viaje."; }
-  fxwBusy=false; if(view==="finanzas") renderTrips();
+  fxwBusy=false; if(view==="finanzas") renderTrips(true);
 }
 function fxwPerUsd(c){ if(c==="USD") return 1; const x=fxwCache(); return x&&x.rates&&x.rates[c]||0; }
 function arsPerUsd(kind){ const c=fxCache(); const x=c&&(c.list||[]).find(y=>y.casa===kind); return x?x.venta:0; }
@@ -1722,84 +1725,227 @@ function tripBalances(t){ const ppl=t.people.length?t.people:["Yo"]; const bal={
   const cred=Object.entries(bal).filter(x=>x[1]>0.005).sort((a,b)=>b[1]-a[1]), deb=Object.entries(bal).filter(x=>x[1]<-0.005).map(([k,v])=>[k,-v]).sort((a,b)=>b[1]-a[1]); const out=[];
   let i=0,j=0; while(i<deb.length&&j<cred.length){ const m=Math.min(deb[i][1],cred[j][1]); out.push([deb[i][0],cred[j][0],m]); deb[i][1]-=m; cred[j][1]-=m; if(deb[i][1]<0.005) i++; if(cred[j][1]<0.005) j++; }
   return {bal,out}; }
-function renderTrips(){
-  const el=$("finTrips"); if(!el) return;
-  const trips=fin.trips||[];
-  if(!tripsShown){ el.innerHTML=`<button class="prot-toggle" data-tripshow style="margin-top:0"><span>✈️ Viajes${trips.length?` <span class="muted" style="font-weight:500">(${trips.length})</span>`:""}</span><span>▼</span></button>`;
-    el.querySelector("[data-tripshow]").onclick=()=>{tripsShown=true;renderTrips();}; return; }
-  fxwFetch(false);
-  const t=trips.find(x=>x.id===tripOpen);
+/* ---------- Viajes compartidos (Firebase: trips/{código}) ---------- */
+let tripRefs={}, tripData={};
+function tripView(st){
+  if(!st.shared) return st;
+  const d=tripData[st.shared];
+  if(!d||!d.meta) return {...st,name:st.name||"Viaje compartido",cur:st.cur||"USD",people:[],items:[],check:[],loading:true};
+  const items=Object.values(d.items||{}).filter(Boolean).map(x=>({...x,split:Object.values(x.split||{}),...(x.shares?{shares:Object.values(x.shares)}:{})}));
+  return {...d.meta,id:st.id,shared:st.shared,done:!!st.done,manualRate:st.manualRate||0,cashFx:st.cashFx||"blue",people:Object.values(d.people||{}),items,check:Object.values(d.check||{}).filter(Boolean),members:d.members||{}};
+}
+function subscribeTrips(){
+  if(!chalOK()) return;
+  const want=new Set((fin.trips||[]).filter(x=>x.shared).map(x=>x.shared));
+  for(const c of Object.keys(tripRefs)) if(!want.has(c)){ try{tripRefs[c].off();}catch(e){} delete tripRefs[c]; delete tripData[c]; }
+  for(const c of want) if(!tripRefs[c]){ const r=firebase.database().ref("trips/"+c); tripRefs[c]=r;
+    r.on("value",sn=>{ tripData[c]=sn.val()||null; const st=(fin.trips||[]).find(x=>x.shared===c); if(st&&tripData[c]&&tripData[c].meta&&(st.name!==tripData[c].meta.name||st.cur!==tripData[c].meta.cur)){st.name=tripData[c].meta.name;st.cur=tripData[c].meta.cur;persistFin();} if(view==="finanzas") renderTrips(true); },()=>{ tripData[c]=null; if(view==="finanzas") renderTrips(true); }); }
+}
+function tripPlain(x){return JSON.parse(JSON.stringify(x));}
+function tripSync(t,kind,arg){
+  const st=(fin.trips||[]).find(x=>x.id===t.id);
+  if(!t.shared){ persistFin(); return; }
+  if(kind==="prefs"){ if(st){st.manualRate=t.manualRate;st.cashFx=t.cashFx;} persistFin(); return; }
+  if(!chalOK()){ toast("Sin conexión con tu cuenta: no se pudo guardar en el viaje compartido"); return; }
+  const base="trips/"+t.shared, db=firebase.database(); let pr=null;
+  if(kind==="item") pr=db.ref(base+"/items/"+arg.id).set(tripPlain(arg));
+  else if(kind==="itemdel") pr=db.ref(base+"/items/"+arg).remove();
+  else if(kind==="check") pr=db.ref(base+"/check").set(tripPlain(t.check));
+  else if(kind==="people") pr=db.ref(base+"/people").set(tripPlain(t.people));
+  if(pr) pr.catch(()=>toast("No se pudo guardar en el viaje compartido. Revisá las reglas de Firebase."));
+}
+function tripPaidOwed(t){ const ppl=t.people.length?t.people:["Yo"]; const paid={},owed={}; ppl.forEach(p=>{paid[p]=0;owed[p]=0;});
+  for(const it of t.items){ const a=+it.amt||0, payer=it.payer||ppl[0]; if(payer in paid) paid[payer]+=a;
+    if(it.shares&&it.shares.length){ for(const sh of it.shares) if(sh.n in owed) owed[sh.n]+=+sh.a||0; continue; }
+    const sp=(it.split&&it.split.length?it.split:ppl).filter(p=>p in owed); for(const p of sp) owed[p]+=a/sp.length; }
+  return {paid,owed}; }
+function tripSummaryText(t){
+  const C=t.cur, J=t.kind==="juntada", CATS=J?JUNTA_CATS:TRIP_CATS, tt=tripTotals(t), me=myName(), nm=p=>p==="Yo"&&me!=="Yo"?me:p;
+  const f=v=>fmtCur(Math.round((+v||0)*100)/100,C); const L=[];
+  L.push(`${J?"🍖":"✈️"} *${t.name}*${t.start?" · "+clean(fShort.format(fromStr(t.start)))+(t.end?" al "+clean(fShort.format(fromStr(t.end))):""):""}`);
+  L.push(`Total: *${f(tt.loc)}*${!J&&tt.usd?` (${usdFmt(tt.usd)}${tt.ars?" · "+money(tt.ars):""})`:""}${t.people.length?` · ${t.people.length} personas`:""}`);
+  if(t.items.length){ L.push("","🧾 *Gastos*");
+    for(const it of [...t.items].sort((a,b)=>a.date<b.date?-1:1)){ const ct=CATS.find(x=>x[0]===it.cat)||CATS[CATS.length-1];
+      const div=it.shares&&it.shares.length?" (cada uno lo suyo: "+it.shares.map(x=>`${nm(x.n)} ${f(x.a)}`).join(", ")+")":(it.split&&t.people.length&&it.split.length<t.people.length?" (entre "+it.split.map(nm).join(", ")+")":"");
+      const py=nm(it.payer||t.people[0]); L.push(`• ${it.note||ct[1]}: ${f(it.amt)}${t.people.length?(py==="Yo"?" — pagué yo":` — pagó ${py}`):""}${div}`); } }
+  if(!J){ const cats=TRIP_CATS.filter(([k])=>tt.byCat[k]); if(cats.length){ L.push("","📊 *Por categoría*"); cats.forEach(([k,l,e])=>L.push(`${e} ${l}: ${f(tt.byCat[k])}`)); } }
+  if(t.people.length){ const {paid,owed}=tripPaidOwed(t); L.push("","👥 *Cada uno*");
+    for(const p of t.people){ const d=paid[p]-owed[p], I=nm(p)==="Yo"; L.push(I?`• Yo: puse ${f(paid[p])}, me tocaba ${f(owed[p])} → ${Math.abs(d)<0.005?"quedo a mano":d>0?"recibo "+f(d):"pongo "+f(-d)}`:`• ${nm(p)}: puso ${f(paid[p])}, le tocaba ${f(owed[p])} → ${Math.abs(d)<0.005?"queda a mano":d>0?"recibe "+f(d):"pone "+f(-d)}`); }
+    const {out}=tripBalances(t); L.push("","💸 *Transferencias para quedar a mano*");
+    if(out.length) out.forEach(([a,b,m])=>{ const A=nm(a),B=nm(b); L.push(A==="Yo"?`👉 Yo le paso *${f(m)}* a ${B}`:`👉 ${A} le pasa *${f(m)}* a ${B==="Yo"?"mí":B}`); }); else L.push("Están todos a mano 🤝"); }
+  L.push("","_Cuentas hechas con Mi día_");
+  return L.join("\n"); }
+async function copyTripSummary(t){ const txt=tripSummaryText(t);
+  if(navigator.share&&/Android|iPhone|iPad/i.test(navigator.userAgent)){ try{ await navigator.share({text:txt}); return true; }catch(e){ if(e&&e.name==="AbortError") return false; } }
+  try{ await navigator.clipboard.writeText(txt); toast("Copiado: pegalo en el grupo de WhatsApp"); return true; }
+  catch(e){ openSheet("Copiá este mensaje",`<textarea class="input" style="height:320px;font-size:13px" readonly>${esc(txt)}</textarea>`); return false; } }
+function openTripFinish(t){
+  const tt=tripTotals(t), C=t.cur, me=t.shared?myName():"Yo"; const {owed}=t.people.length?tripPaidOwed(t):{owed:{}}; const days=t.start&&t.end?diffDays(t.start,t.end)+1:0;
+  openSheet("Resumen · "+t.name,`<div class="tripsum"><div><span>Total</span><b class="num">${fmtCur(tt.loc,C)}</b><small class="num">${usdFmt(tt.usd)}${tt.ars?" · "+money(tt.ars):""}</small></div>
+    ${t.people.length?`<div><span>Te tocó a vos</span><b class="num">${fmtCur(owed[me]||0,C)}</b><small>${t.people.length} personas</small></div>`:`<div><span>Por día</span><b class="num">${days?fmtCur(tt.loc/days,C):"–"}</b><small>${days?days+" días":"sin fechas"}</small></div>`}</div>
+    <pre style="white-space:pre-wrap;font:inherit;font-size:13px;background:#f8f6f0;border-radius:12px;padding:10px;margin:12px 0;max-height:240px;overflow:auto">${esc(tripSummaryText(t))}</pre>
+    <button class="btn" id="tfCopy">📋 Copiar / compartir resumen</button>
+    <button class="btn ghost" id="tfKeep" style="margin-top:8px">🗂️ Guardar en el historial de viajes</button>
+    <button class="btn ghost" id="tfDel" style="margin-top:8px;color:var(--warn)">Borrar el viaje</button>`);
+  $("tfCopy").onclick=()=>copyTripSummary(t);
+  $("tfKeep").onclick=()=>{ const st=fin.trips.find(x=>x.id===t.id); if(st){st.done=true; st.doneAt=todayStr();} persistFin(); tripOpen=null; closeSheet(); renderTrips(); toast("Guardado en el historial (abajo de todo en Viajes)"); };
+  $("tfDel").onclick=()=>{ closeSheet(); const b=document.getElementById("trDel"); if(b) b.click(); };
+}
+async function shareTrip(t){
+  if(!chalOK()){ toast("Para compartir tenés que entrar con tu cuenta de Google (⚙️)"); return; }
+  const nm=myName(), sw=p=>p==="Yo"?nm:p; const code=newCode(), base="trips/"+code, up={};
+  up[base+"/meta"]={name:t.name,kind:t.kind||"viaje",cur:t.cur,start:t.start||"",end:t.end||"",budget:+t.budget||0,owner:fbUser.uid,created:Date.now()};
+  up[base+"/members/"+fbUser.uid]={name:nm,at:Date.now()};
+  up[base+"/people"]=(t.people.length?t.people:["Yo"]).map(sw);
+  up[base+"/check"]=tripPlain(t.check||[]);
+  for(const it of t.items) up[base+"/items/"+it.id]=tripPlain({...it,...(it.payer?{payer:sw(it.payer)}:{}),...(it.split?{split:it.split.map(sw)}:{}),...(it.shares?{shares:it.shares.map(x=>({...x,n:sw(x.n)}))}:{})});
+  try{ await firebase.database().ref().update(up); }catch(e){ toast("No se pudo compartir. ¿Publicaste las reglas nuevas de Firebase?"); return; }
+  const i=fin.trips.findIndex(x=>x.id===t.id);
+  fin.trips[i]={id:t.id,shared:code,kind:t.kind||"viaje",name:t.name,cur:t.cur,manualRate:t.manualRate||0,cashFx:t.cashFx||"blue"};
+  persistFin(); subscribeTrips(); renderTrips(); showTripCode(code,t.name);
+}
+function tripInvite(code,name){return `¡Sumate a mi viaje "${name}" en Mi día para anotar los gastos juntos! Entrá a https://spamsape.github.io/RutinaFran/ con tu Google → Finanzas → ✈️ Viajes → "Unirme con código" → ${code}`;}
+function showTripCode(code,name){
+  openSheet("Viaje compartido 🎉",`<p style="margin:0 0 10px;line-height:1.5">Pasales este código a tus amigos. Cada uno entra con su cuenta y carga los gastos desde su celular.</p>
+    <div style="font-size:34px;font-weight:800;letter-spacing:4px;text-align:center;margin:8px 0 14px" class="num">${esc(code)}</div>
+    <button class="btn" id="tcCopy">Copiar invitación</button>`);
+  $("tcCopy").onclick=async()=>{ try{await navigator.clipboard.writeText(tripInvite(code,name));toast("Invitación copiada");}catch(e){toast("Código: "+code);} };
+}
+async function joinTrip(code){
+  code=String(code||"").trim().toUpperCase().replace(/[^A-Z0-9]/g,"");
+  if(code.length<4) return "Escribí el código que te pasaron.";
+  if(!chalOK()) return "Para unirte tenés que entrar con tu cuenta de Google (⚙️).";
+  if((fin.trips||[]).some(x=>x.shared===code)) return "Ya estás en ese viaje.";
+  const db=firebase.database(), nm=myName();
+  try{ const sn=await db.ref("trips/"+code+"/meta").once("value"); const meta=sn.val(); if(!meta) return "No encontré ese código. Revisalo.";
+    await db.ref("trips/"+code+"/members/"+fbUser.uid).set({name:nm,at:Date.now()});
+    await db.ref("trips/"+code+"/people").transaction(arr=>{ const a=Object.values(arr||{}); if(!a.includes(nm)) a.push(nm); return a; });
+    const st={id:uid(),shared:code,kind:meta.kind||"viaje",name:meta.name,cur:meta.cur,manualRate:0,cashFx:"blue"}; fin.trips.push(st); tripOpen=st.id; tripTab="gastos"; tripsShownMap[st.kind==="juntada"?"juntada":"viaje"]=true;
+    persistFin(); subscribeTrips(); renderTrips(); toast(`¡Te sumaste a ${meta.name}!`); return "";
+  }catch(e){ return "No se pudo entrar al viaje. ¿Publicaron las reglas nuevas de Firebase?"; }
+}
+function renderTrips(soft){
+  for(const SK of ["viaje","juntada"]){ const el=$(SK==="juntada"?"finJuntas":"finTrips"); let snap=null;
+    if(soft&&el){ // actualización automática: conservar lo que se está escribiendo
+      const a=document.activeElement; snap={open:[...el.querySelectorAll("details")].map(d=>d.open),vals:[...el.querySelectorAll("input[id],select[id],textarea[id],input[data-sh]")].map(x=>[x.id||("sh:"+x.dataset.sh),x.type==="checkbox"?x.checked:x.value]),focus:a&&el.contains(a)?(a.id||("sh:"+(a.dataset&&a.dataset.sh))):null,sel:a&&typeof a.selectionStart==="number"?[a.selectionStart,a.selectionEnd]:null,split:[...el.querySelectorAll("#tgSplit .chip")].map(c=>c.classList.contains("on"))}; }
+    renderTripSec(SK);
+    if(snap&&el){ const ds=[...el.querySelectorAll("details")]; if(ds.length===snap.open.length) ds.forEach((d,i)=>d.open=snap.open[i]);
+      for(const [k,v] of snap.vals){ const x=k.startsWith("sh:")?el.querySelector(`[data-sh="${CSS.escape(k.slice(3))}"]`):el.querySelector("#"+CSS.escape(k)); if(x){ if(x.type==="checkbox") x.checked=v; else if(x.value!==v){ x.value=v; x.dispatchEvent(new Event("input",{bubbles:true})); } } }
+      const chips=[...el.querySelectorAll("#tgSplit .chip")]; if(chips.length===snap.split.length) chips.forEach((c,i)=>c.classList.toggle("on",snap.split[i]));
+      if(snap.focus){ const f=snap.focus.startsWith("sh:")?el.querySelector(`[data-sh="${CSS.escape(snap.focus.slice(3))}"]`):el.querySelector("#"+CSS.escape(snap.focus)); if(f){ try{f.focus({preventScroll:true}); if(snap.sel&&f.setSelectionRange) f.setSelectionRange(snap.sel[0],snap.sel[1]);}catch(e){} } } }
+  } }
+function tripKind(x){ const v=tripView(x); return (v.kind||x.kind)==="juntada"?"juntada":"viaje"; }
+function renderTripSec(SK){
+  const JS=SK==="juntada"; const el=$(JS?"finJuntas":"finTrips"); if(!el) return;
+  const trips=(fin.trips||[]).filter(x=>tripKind(x)===SK);
+  const actN=trips.filter(x=>!x.done).length;
+  if(!tripsShownMap[SK]){ el.innerHTML=`<button class="prot-toggle" data-tripshow style="margin-top:0"><span>${JS?"🍖 Juntadas":"✈️ Viajes"}${actN?` <span class="muted" style="font-weight:500">(${actN})</span>`:""}</span><span>▼</span></button>`;
+    el.querySelector("[data-tripshow]").onclick=()=>{tripsShownMap[SK]=true;renderTripSec(SK);}; return; }
+  fxwFetch(false); subscribeTrips();
+  const tv=trips.map(tripView); const act=tv.filter(x=>!x.done), hist=tv.filter(x=>x.done); const t=tv.find(x=>x.id===tripOpen);
   if(!t){
-    el.innerHTML=`<div class="card-head"><h2>✈️ Viajes</h2><button class="link" data-triphide>Cerrar ▲</button></div>
-     ${trips.length?trips.map(x=>{const tt=tripTotals(x);return `<button class="fitem triprow" data-tripopen="${x.id}" style="width:100%;text-align:left;background:none;border:0;font:inherit"><span class="em">🧳</span><div class="info"><div class="name">${esc(x.name)}</div><div class="meta">${x.start?esc(clean(fShort.format(fromStr(x.start))))+(x.end?" → "+esc(clean(fShort.format(fromStr(x.end)))):""):""} · ${esc(curInfo(x.cur)[1])}</div></div><span class="v num">${fmtCur(tt.loc,x.cur)}</span></button>`;}).join(""):`<p class="muted" style="margin:6px 0 0">Armá un viaje, elegí la moneda del lugar y anotá los gastos en esa moneda: te muestro cuánto es en pesos y en dólares, y cuánto te queda por día.</p>`}
-     <details style="margin-top:10px"${trips.length?"":" open"}><summary style="cursor:pointer;font-weight:600;font-size:14px;color:var(--green-ink)">+ Nuevo viaje</summary>
+    const rowOf=x=>{const tt=tripTotals(x);return `<button class="fitem triprow" data-tripopen="${x.id}" style="width:100%;text-align:left;background:none;border:0;font:inherit"><span class="em">${x.kind==="juntada"?"🍖":x.shared?"👥":"🧳"}</span><div class="info"><div class="name">${esc(x.name)}</div><div class="meta">${x.start?esc(clean(fShort.format(fromStr(x.start))))+(x.end?" → "+esc(clean(fShort.format(fromStr(x.end)))):""):""} · ${esc(curInfo(x.cur)[1])}</div></div><span class="v num">${fmtCur(tt.loc,x.cur)}</span></button>`;};
+    el.innerHTML=`<div class="card-head"><h2>${JS?"🍖 Juntadas":"✈️ Viajes"}</h2><button class="link" data-triphide>Cerrar ▲</button></div>
+     ${act.length?act.map(rowOf).join(""):`<p class="muted" style="margin:6px 0 0">${JS?"Para asados, cenas o cumples: sumás a la gente, cargás quién pagó qué y te digo quién le pasa a quién, con la menor cantidad de transferencias.":"Armá un viaje, elegí la moneda del lugar y anotá los gastos en esa moneda: te muestro cuánto es en pesos y en dólares, y cuánto te queda por día."}</p>`}
+     ${JS?"":`<details style="margin-top:10px"${act.length?"":" open"}><summary style="cursor:pointer;font-weight:600;font-size:14px;color:var(--green-ink)">+ Nuevo viaje</summary>
       <input class="input" id="trName" placeholder="Nombre: ej. Brasil enero" maxlength="40" style="margin-top:10px">
       <label class="field" style="margin:8px 0 0"><span>Moneda del lugar</span><select class="input" id="trCur">${CURS.map(([k,l,sy])=>`<option value="${k}">${l} (${sy})</option>`).join("")}</select></label>
       <div class="new-row"><label class="field" style="margin:0;flex:1"><span>Desde</span><input class="input" id="trStart" type="date"></label><label class="field" style="margin:0;flex:1"><span>Hasta</span><input class="input" id="trEnd" type="date"></label></div>
       <label class="field" style="margin:8px 0 0"><span>Presupuesto en la moneda del lugar (opcional)</span><input class="input num" id="trBudget" inputmode="decimal" placeholder="Ej: 3.000"></label>
       <label class="field" style="margin:8px 0 0"><span>¿Con quiénes viajás? (opcional, separados por coma)</span><input class="input" id="trPeople" placeholder="Ej: Juan, Sofi"></label>
-      <button class="btn" id="trAdd" style="margin-top:10px">Crear viaje</button><p class="err" id="trErr" hidden></p></details>`;
-    el.querySelector("[data-triphide]").onclick=()=>{tripsShown=false;renderTrips();};
+      <button class="btn" id="trAdd" style="margin-top:10px">Crear viaje</button><p class="err" id="trErr" hidden></p></details>`}
+     ${JS?`<details style="margin-top:10px"${act.length?"":" open"}><summary style="cursor:pointer;font-weight:600;font-size:14px;color:var(--green-ink)">+ Nueva juntada (asado, cena, cumple…)</summary>
+      <input class="input" id="jnName" placeholder="Nombre: ej. Asado del sábado" maxlength="40" style="margin-top:10px">
+      <label class="field" style="margin:8px 0 0"><span>¿Quiénes participan además de vos? (separados por coma, o sumalos después de a uno)</span><input class="input" id="jnPeople" placeholder="Ej: Juan, Sofi, Tomi, Lucho"></label>
+      <p class="muted" style="margin:6px 0 0;font-size:12.5px">Cargás lo que pagó cada uno y te digo quién le pasa a quién, con la menor cantidad de transferencias.</p>
+      <button class="btn" id="jnAdd" style="margin-top:10px">Crear juntada</button><p class="err" id="jnErr" hidden></p></details>`:""}
+     ${STANDALONE?`<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600;font-size:14px;color:var(--green-ink)">🔗 Unirme con código${JS?"":" (viaje compartido)"}</summary>
+      <div class="new-row"><input class="input num" id="trJoin" placeholder="Ej: K7M2QX" maxlength="8" style="text-transform:uppercase;letter-spacing:2px"><button class="btn" id="trJoinBtn" style="flex:0 0 auto;width:auto;padding:0 16px">Unirme</button></div><p class="err" id="trJoinErr" hidden></p></details>`:""}
+     ${hist.length?`<details style="margin-top:14px"><summary style="cursor:pointer;font-size:13px;color:var(--muted)">🗂️ Historial de viajes (${hist.length})</summary>${hist.map(rowOf).join("")}</details>`:""}`;
+    if($("trJoinBtn")) $("trJoinBtn").onclick=async()=>{ $("trJoinBtn").disabled=true; const m=await joinTrip($("trJoin").value); if($("trJoinBtn")) $("trJoinBtn").disabled=false; if(m&&$("trJoinErr")){$("trJoinErr").hidden=false;$("trJoinErr").textContent=m;} };
+    el.querySelector("[data-triphide]").onclick=()=>{tripsShownMap[SK]=false;renderTripSec(SK);};
     el.querySelectorAll("[data-tripopen]").forEach(b=>b.onclick=()=>{tripOpen=b.dataset.tripopen;tripTab="gastos";renderTrips();el.scrollIntoView({behavior:"smooth",block:"start"});});
-    $("trAdd").onclick=()=>{ const name=$("trName").value.trim(); if(!name){$("trErr").hidden=false;$("trErr").textContent="Ponele un nombre al viaje.";return;}
+    if($("jnAdd")) $("jnAdd").onclick=()=>{ const name=$("jnName").value.trim()||"Juntada"; const others=$("jnPeople").value.split(",").map(x=>x.trim()).filter(Boolean).slice(0,30);
+      const tr={id:uid(),kind:"juntada",name:name.slice(0,40),cur:"ARS",start:todayStr(),end:"",budget:0,people:["Yo",...others],cashFx:"blue",manualRate:0,items:[],check:[]};
+      fin.trips.push(tr); tripOpen=tr.id; tripTab="gastos"; tripCat="comida"; persistFin(); renderTrips(); toast(`Creaste ${tr.name}`); };
+    if($("trAdd")) $("trAdd").onclick=()=>{ tripTab="gastos"; const name=$("trName").value.trim(); if(!name){$("trErr").hidden=false;$("trErr").textContent="Ponele un nombre al viaje.";return;}
       const others=$("trPeople").value.split(",").map(x=>x.trim()).filter(Boolean).slice(0,10);
       const tr={id:uid(),name:name.slice(0,40),cur:$("trCur").value,start:$("trStart").value||"",end:$("trEnd").value||"",budget:parseUSD($("trBudget").value),people:others.length?["Yo",...others]:[],cashFx:"blue",manualRate:0,items:[],check:TRIP_CHECK.map(x=>({t:x,d:false}))};
       fin.trips.push(tr); tripOpen=tr.id; persistFin(); renderTrips(); toast(`Creaste ${tr.name}`); };
     return;
   }
-  const C=t.cur, tt=tripTotals(t), lpu=tripRate(t); const today=todayStr();
+  const C=t.cur, tt=tripTotals(t), lpu=tripRate(t); const ME=t.shared?myName():"Yo"; const J=t.kind==="juntada"; const CATS=J?JUNTA_CATS:TRIP_CATS; if(!CATS.some(x=>x[0]===tripCat)) tripCat=CATS[0][0]; const today=todayStr();
   const fxw=fxwCache(); const autoRate=fxwPerUsd(C);
   const left=t.budget?t.budget-tt.loc:0; let daysLeft=0; if(t.end){ const from=t.start&&t.start>today?t.start:today; daysLeft=t.end>=from?diffDays(from,t.end)+1:0; }
-  const tabs=[["gastos","Gastos"],["calc","Calculadora"],...(t.people.length?[["cuentas","Cuentas"]]:[]),["lista","Lista"]];
+  const tabs=J?[["gastos","Gastos"],["cuentas","Cuentas"]]:[["gastos","Gastos"],["calc","Calculadora"],...(t.people.length?[["cuentas","Cuentas"]]:[]),["lista","Lista"]];
+  if(!tabs.some(x=>x[0]===tripTab)) tripTab="gastos";
   let body="";
   if(tripTab==="gastos"){
     body=`<input class="input num" id="tgAmt" inputmode="decimal" placeholder="Monto en ${esc(curInfo(C)[2])}" style="font-size:24px;font-weight:700;margin-top:10px">
       <div class="new-row" style="margin-top:8px;align-items:center"><label style="font-size:14px;font-weight:600;flex:0 0 52px">Fecha</label><input class="input" id="tgDate" type="date" value="${t.start&&today<t.start?t.start:today}" style="flex:1;font-size:14px"></div>
       <p class="muted num" id="tgConv" style="margin:6px 0 0;font-size:13px"></p>
-      <div class="chips" id="tgCats" style="margin-top:8px">${TRIP_CATS.map(([k,l,e])=>`<button class="chip${tripCat===k?" on":""}" data-tc="${k}">${e} ${l}</button>`).join("")}</div>
-      <div class="new-row" style="margin-top:0"><select class="input" id="tgPay"><option value="efectivo"${tripPay==="efectivo"?" selected":""}>💵 Efectivo</option><option value="tarjeta"${tripPay==="tarjeta"?" selected":""}>💳 Tarjeta de crédito</option><option value="debito"${tripPay==="debito"?" selected":""}>🏧 Débito</option></select>
-        ${t.people.length?`<select class="input" id="tgPayer">${t.people.map(p=>`<option value="${esc(p)}">Pagó: ${esc(p)}</option>`).join("")}</select>`:""}</div>
+      <div class="chips" id="tgCats" style="margin-top:8px">${CATS.map(([k,l,e])=>`<button class="chip${tripCat===k?" on":""}" data-tc="${k}">${e} ${l}</button>`).join("")}</div>
+      <div class="new-row" style="margin-top:0">${J?"":`<select class="input" id="tgPay"><option value="efectivo"${tripPay==="efectivo"?" selected":""}>💵 Efectivo</option><option value="tarjeta"${tripPay==="tarjeta"?" selected":""}>💳 Tarjeta de crédito</option><option value="debito"${tripPay==="debito"?" selected":""}>🏧 Débito</option></select>`}
+        ${t.people.length?`<select class="input" id="tgPayer">${t.people.map(p=>`<option value="${esc(p)}"${p===ME?" selected":""}>Pagó: ${esc(p)}</option>`).join("")}</select>`:""}</div>
       ${t.people.length?`<div class="segment" id="tgMode" style="margin:10px 0 0"><button data-sm="igual" class="${tripSplitMode==="igual"?"on":""}">Partes iguales</button><button data-sm="monto" class="${tripSplitMode==="monto"?"on":""}">Cada uno lo suyo</button></div>
         <div class="chips" id="tgSplit" style="margin-top:8px"><span class="muted" style="font-size:13px;align-self:center">${tripSplitMode==="monto"?"Participan:":"Se divide entre:"}</span>${t.people.map(p=>`<button class="chip on" data-sp="${esc(p)}">${esc(p)}</button>`).join("")}</div>
         ${tripSplitMode==="monto"?`<div id="tgShares">${t.people.map(p=>`<div class="cardrow" data-shrow="${esc(p)}"><span>${esc(p)} consumió</span><input class="input num" data-sh="${esc(p)}" inputmode="decimal" placeholder="0" style="width:120px;text-align:right"></div>`).join("")}</div>
           <p class="muted num" id="tgShInfo" style="margin:6px 0 0;font-size:12.5px">Poné lo que consumió cada uno. Si el total (arriba) es mayor, la diferencia (propina, cubierto) se divide en partes iguales. Si dejás el total vacío, uso la suma.</p>`:""}`:""}
-      <input class="input" id="tgNote" placeholder="Detalle (opcional): ej. almuerzo en la playa" maxlength="80" style="margin-top:8px">
+      <input class="input" id="tgNote" placeholder="${J?"Detalle (opcional): ej. carne, hielo, vino":"Detalle (opcional): ej. almuerzo en la playa"}" maxlength="80" style="margin-top:8px">
       <button class="btn" id="tgAdd" style="margin-top:10px">Agregar gasto</button><p class="err" id="tgErr" hidden></p>
-      ${tt.loc?`<div class="section-label" style="margin-top:14px">Por categoría</div>${TRIP_CATS.filter(([k])=>tt.byCat[k]).map(([k,l,e])=>`<div class="catbar"><span class="em">${e}</span><div class="n">${l}<div class="bar"><i style="width:${tt.byCat[k]/tt.loc*100}%"></i></div></div><span class="v num">${fmtCur(tt.byCat[k],C)}</span></div>`).join("")}`:""}
-      ${t.items.length?`<div class="section-label" style="margin-top:14px">Movimientos</div>${[...t.items].sort((a,b)=>a.date<b.date?1:-1).map(it=>{const ct=TRIP_CATS.find(x=>x[0]===it.cat)||TRIP_CATS[5];return `<div class="fitem"><span class="em">${ct[2]}</span><div class="info"><div class="name">${esc(it.note||ct[1])}</div><div class="meta num">${esc(clean(fShort.format(fromStr(it.date))))} · ${it.pay==="tarjeta"?"💳 tarjeta":it.pay==="debito"?"🏧 débito":"💵 efectivo"}${it.payer&&t.people.length?" · pagó "+esc(it.payer):""}${it.shares?" · "+it.shares.map(x=>`${esc(x.n)} ${fmtCur(x.a,C)}`).join(", "):""} · ${usdFmt(it.usd)}${it.ars?" · "+money(it.ars):""}</div></div><span class="v num">${fmtCur(it.amt,C)}</span><button class="del" data-tgrm="${it.id}" aria-label="Eliminar">×</button></div>`;}).join("")}`:""}`;
+      ${tt.loc?`<div class="section-label" style="margin-top:14px">Por categoría</div>${CATS.filter(([k])=>tt.byCat[k]).map(([k,l,e])=>`<div class="catbar"><span class="em">${e}</span><div class="n">${l}<div class="bar"><i style="width:${tt.byCat[k]/tt.loc*100}%"></i></div></div><span class="v num">${fmtCur(tt.byCat[k],C)}</span></div>`).join("")}`:""}
+      ${t.items.length?`<div class="section-label" style="margin-top:14px">Movimientos</div>${[...t.items].sort((a,b)=>a.date<b.date?1:-1).map(it=>{const ct=CATS.find(x=>x[0]===it.cat)||CATS[CATS.length-1];return `<div class="fitem"><span class="em">${ct[2]}</span><div class="info"><div class="name">${esc(it.note||ct[1])}</div><div class="meta num">${esc(clean(fShort.format(fromStr(it.date))))}${J?"":" · "+(it.pay==="tarjeta"?"💳 tarjeta":it.pay==="debito"?"🏧 débito":"💵 efectivo")}${it.payer&&t.people.length?" · pagó "+esc(it.payer):""}${it.shares?" · "+it.shares.map(x=>`${esc(x.n)} ${fmtCur(x.a,C)}`).join(", "):""}${J?"":` · ${usdFmt(it.usd)}${it.ars?" · "+money(it.ars):""}`}</div></div><span class="v num">${fmtCur(it.amt,C)}</span><button class="del" data-tgrm="${it.id}" aria-label="Eliminar">×</button></div>`;}).join("")}`:""}`;
   } else if(tripTab==="calc"){
     body=`<p class="muted" style="margin:10px 0 6px;font-size:13.5px">Escribí un precio en ${esc(curInfo(C)[1].toLowerCase())} y te digo cuánto es.</p><input class="input num" id="tcIn" inputmode="decimal" placeholder="Ej: 50" style="font-size:20px"><div id="tcOut" class="calcout"></div>`;
   } else if(tripTab==="cuentas"){
     const {bal,out}=tripBalances(t);
     body=`<p class="muted" style="margin:10px 0 6px;font-size:13.5px">Saldo de cada uno (lo que pagó menos lo que le toca):</p>${Object.entries(bal).map(([p,v])=>`<div class="cardrow"><span>${esc(p)}</span><b class="num" style="color:${v>=0?"var(--green-ink)":"var(--warn)"}">${v>=0?"+":"−"}${fmtCur(Math.abs(v),C)}</b></div>`).join("")}
-      <div class="section-label" style="margin-top:14px">Para quedar a mano</div>${out.length?out.map(([a,b,m])=>`<div class="movebox" style="margin-top:6px">👉 ${a==="Yo"?"Vos le pasás":`<b>${esc(a)}</b> le pasa`} <b>${fmtCur(m,C)}</b> a <b>${b==="Yo"?"vos":esc(b)}</b>${lpu?` <span class="muted">(${usdFmt(m/lpu)})</span>`:""}</div>`).join(""):`<p class="muted" style="margin:4px 0 0">Están todos a mano. 🤝</p>`}
-      <p class="muted" style="margin:10px 0 0;font-size:12.5px">Al anotar cada gasto elegís quién pagó y entre quiénes se divide.</p>`;
+      <div class="section-label" style="margin-top:14px">Para quedar a mano</div>${out.length?out.map(([a,b,m])=>`<div class="movebox" style="margin-top:6px">👉 ${a===ME?"Vos le pasás":`<b>${esc(a)}</b> le pasa`} <b>${fmtCur(m,C)}</b> a <b>${b===ME?"vos":esc(b)}</b>${lpu?` <span class="muted">(${usdFmt(m/lpu)})</span>`:""}</div>`).join(""):`<p class="muted" style="margin:4px 0 0">Están todos a mano. 🤝</p>`}
+      <p class="muted" style="margin:10px 0 0;font-size:12.5px">Al anotar cada gasto elegís quién pagó y entre quiénes se divide.</p>
+      ${t.items.length?`<button class="btn" data-tcopy style="margin-top:12px">📋 Copiar cuentas para WhatsApp</button>`:""}
+      ${J&&!t.shared?`<button class="btn ghost" data-jdel style="margin-top:8px;color:var(--warn)">🗑️ Ya está, borrar juntada</button>`:""}`;
   } else {
     const done=t.check.filter(x=>x.d).length;
     body=`<p class="muted" style="margin:10px 0 6px;font-size:13.5px">${done} de ${t.check.length} listos</p>${t.check.map((x,i)=>`<label class="checkline" style="margin:0;padding:8px 0;border-top:1px solid var(--line)"><input type="checkbox" data-ck="${i}"${x.d?" checked":""}> <span style="flex:1${x.d?";text-decoration:line-through;color:var(--muted)":""}">${esc(x.t)}</span><button class="del" data-ckrm="${i}" aria-label="Quitar">×</button></label>`).join("")}
       <div class="new-row"><input class="input" id="ckNew" placeholder="Agregar algo a la lista" maxlength="60"><button class="btn" id="ckAdd" style="flex:0 0 auto;width:auto;padding:0 16px">+</button></div>`;
   }
-  el.innerHTML=`<div class="card-head"><h2>✈️ ${esc(t.name)}</h2><button class="link" data-tripback>‹ Viajes</button></div>
+  const shareBar=t.shared?`<div class="movebox" style="margin:0 0 8px">👥 Compartido · código <b class="num" style="letter-spacing:1px">${esc(t.shared)}</b> · ${Object.values(t.members||{}).map(m=>esc(m.name)).join(", ")||"…"} <button class="link" data-tcode>Invitar</button>${t.loading?"<br><span class='muted'>Cargando…</span>":""}</div>`
+    :(STANDALONE?`<button class="link" data-tshare style="margin:0 0 8px;${J?"font-size:12.5px":""}">${J?"Opcional: compartir para que otros también carguen":"👥 Compartir con amigos (cada uno carga desde su celular)"}</button>`:"");
+  const doneBar=!J?(t.done?`<div class="movebox" style="margin:0 0 8px">🗂️ Este viaje está en el historial. <button class="link" data-treopen>Reabrir</button></div>`:`<button class="link" data-tfinish style="margin:0 0 8px;display:block">🏁 Terminar viaje y ver resumen</button>`):"";
+  el.innerHTML=`<div class="card-head"><h2>${J?"🍖":"✈️"} ${esc(t.name)}</h2><button class="link" data-tripback>‹ Volver</button></div>${doneBar}${shareBar}
    <p class="muted" style="margin:2px 0 8px;font-size:13px">${esc(curInfo(C)[1])}${t.start?" · "+esc(clean(fShort.format(fromStr(t.start))))+(t.end?" → "+esc(clean(fShort.format(fromStr(t.end)))):""):""}</p>
-   <div class="tripsum"><div><span>Gastado</span><b class="num">${fmtCur(tt.loc,C)}</b><small class="num">${usdFmt(tt.usd)} · ${money(tt.ars)}</small></div>
-    ${t.budget?`<div><span>Te queda</span><b class="num" style="color:${left<0?"var(--warn)":"var(--ink)"}">${fmtCur(left,C)}</b><small class="num">${daysLeft&&left>0?`≈ ${fmtCur(left/daysLeft,C)} por día (${daysLeft} ${daysLeft===1?"día":"días"})`:`de ${fmtCur(t.budget,C)}`}</small></div>`:""}</div>
+   ${J?`<div class="tripsum"><div><span>Total gastado</span><b class="num">${fmtCur(tt.loc,C)}</b><small>${t.items.length} ${t.items.length===1?"gasto":"gastos"}</small></div><div><span>Por persona</span><b class="num">${fmtCur(t.people.length?tt.loc/t.people.length:0,C)}</b><small>${t.people.length} personas (si fuera en partes iguales)</small></div></div>`:`<div class="tripsum"><div><span>Gastado</span><b class="num">${fmtCur(tt.loc,C)}</b><small class="num">${usdFmt(tt.usd)} · ${money(tt.ars)}</small></div>
+    ${t.budget?`<div><span>Te queda</span><b class="num" style="color:${left<0?"var(--warn)":"var(--ink)"}">${fmtCur(left,C)}</b><small class="num">${daysLeft&&left>0?`≈ ${fmtCur(left/daysLeft,C)} por día (${daysLeft} ${daysLeft===1?"día":"días"})`:`de ${fmtCur(t.budget,C)}`}</small></div>`:""}</div>`}
    ${t.budget?`<div class="bar" style="margin-top:8px"><i style="width:${Math.min(100,tt.loc/t.budget*100)}%;background:${tt.loc>t.budget?"var(--warn)":tt.loc>t.budget*0.8?"#e0a000":"var(--green)"}"></i></div>`:""}
-   <details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--green-ink)">💱 Cotización: ${lpu?`1 US$ = ${fmtCur(lpu,C)}${+t.manualRate>0?" (a mano)":""}`:"sin cotización"}</summary>
+   ${J?`<button class="link" id="trDel" style="color:var(--warn);margin-top:8px">${t.shared?"Salir de esta juntada":"Eliminar esta juntada"}</button>`:`<details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--green-ink)">💱 Cotización: ${lpu?`1 US$ = ${fmtCur(lpu,C)}${+t.manualRate>0?" (a mano)":""}`:"sin cotización"}</summary>
      <p class="muted" style="font-size:12.5px;margin:6px 0">${C!=="USD"?(autoRate?`Automática: 1 US$ = ${fmtCur(autoRate,C)} (${fxw?new Date(fxw.at).toLocaleDateString("es-AR"):""}).`:"Todavía no tengo la cotización automática."):""} Para pasar a pesos uso el <b>dólar tarjeta</b> en los pagos con tarjeta y el <b>dólar ${esc(fxName(t.cashFx||"blue"))}</b> en efectivo y débito.${fxwErr?` <span class="err">${esc(fxwErr)}</span>`:""}</p>
      ${C!=="USD"?`<label class="field" style="margin:0"><span>Cotización a mano (lo que te dieron en la casa de cambio): 1 US$ =</span><input class="input num" id="trManual" inputmode="decimal" placeholder="${autoRate?String(Math.round(autoRate*100)/100).replace(".",","):""}" value="${+t.manualRate>0?String(t.manualRate).replace(".",","):""}"></label>`:""}
      <label class="field" style="margin:8px 0 0"><span>Dólar para efectivo y débito</span><select class="input" id="trCashFx">${["blue","bolsa","oficial","cripto"].map(k=>`<option value="${k}"${(t.cashFx||"blue")===k?" selected":""}>${fxName(k)}</option>`).join("")}</select></label>
-     <button class="link" id="trDel" style="color:var(--warn);margin-top:10px">Eliminar este viaje</button></details>
+     <button class="link" id="trDel" style="color:var(--warn);margin-top:10px">${t.shared?"Salir de este viaje":"Eliminar este viaje"}</button></details>`}
+   <div class="pplbar"><span class="muted" style="font-size:13px">👥 ${J?"Participantes":"Viajan"}:</span>${t.people.map(p=>`<span class="chip on" style="cursor:default">${esc(p===ME&&!t.shared?"Yo":p)}${t.items.some(it=>it.payer===p||(it.split||[]).includes(p)||(it.shares||[]).some(x=>x.n===p))||p===ME?"":` <button class="link" data-pplrm="${esc(p)}" aria-label="Quitar" style="margin-left:4px">×</button>`}</span>`).join("")}<span class="new-row" style="margin:0;flex:1 1 160px"><input class="input" id="pplNew" placeholder="+ Agregar persona" maxlength="20" style="height:36px"><button class="btn" id="pplAdd" style="flex:0 0 auto;width:auto;padding:0 12px;height:36px">+</button></span></div>
    <div class="segment" style="margin:12px 0 0">${tabs.map(([k,l])=>`<button data-ttab="${k}" class="${tripTab===k?"on":""}">${l}</button>`).join("")}</div>
    ${body}`;
   // eventos
   el.querySelector("[data-tripback]").onclick=()=>{tripOpen=null;renderTrips();};
+  const pplAdd=()=>{ let v=$("pplNew").value.trim().slice(0,20); if(!v) return; if(!t.people.length&&!t.shared) t.people.push("Yo"); if(t.people.some(x=>norm(x)===norm(v))){toast(`${v} ya está`);return;}
+    t.people.push(v); tripSync(t,"people"); renderTrips(); toast(`Sumaste a ${v}`); };
+  $("pplAdd").onclick=pplAdd; $("pplNew").onkeydown=e=>{if(e.key==="Enter")pplAdd();};
+  el.querySelectorAll("[data-pplrm]").forEach(b=>b.onclick=()=>{ const i=t.people.indexOf(b.dataset.pplrm); if(i>=0) t.people.splice(i,1); tripSync(t,"people"); renderTrips(); });
+  if(el.querySelector("[data-tshare]")) el.querySelector("[data-tshare]").onclick=()=>shareTrip(t);
+  if(el.querySelector("[data-tfinish]")) el.querySelector("[data-tfinish]").onclick=()=>openTripFinish(t);
+  if(el.querySelector("[data-treopen]")) el.querySelector("[data-treopen]").onclick=()=>{ const st=fin.trips.find(x=>x.id===t.id); if(st){delete st.done;delete st.doneAt;} persistFin(); renderTrips(); toast("Viaje reabierto"); };
+  if(el.querySelector("[data-tcopy]")) el.querySelector("[data-tcopy]").onclick=()=>copyTripSummary(t);
+  if(el.querySelector("[data-jdel]")) el.querySelector("[data-jdel]").onclick=()=>{ const b=document.getElementById("trDel"); if(b) b.click(); };
+  if(el.querySelector("[data-tcode]")) el.querySelector("[data-tcode]").onclick=()=>showTripCode(t.shared,t.name);
   el.querySelectorAll("[data-ttab]").forEach(b=>b.onclick=()=>{tripTab=b.dataset.ttab;renderTrips();});
-  if($("trManual")) $("trManual").onchange=()=>{t.manualRate=parseUSD($("trManual").value);persistFin();renderTrips();};
-  $("trCashFx").onchange=()=>{t.cashFx=$("trCashFx").value;persistFin();renderTrips();};
-  $("trDel").onclick=()=>{const i=fin.trips.findIndex(x=>x.id===t.id); const [x]=fin.trips.splice(i,1); tripOpen=null; persistFin(); renderTrips(); toast(`Eliminaste ${x.name}`,"Deshacer",()=>{fin.trips.splice(i,0,x);persistFin();renderTrips();});};
+  if($("trManual")) $("trManual").onchange=()=>{t.manualRate=parseUSD($("trManual").value);tripSync(t,"prefs");renderTrips();};
+  if($("trCashFx")) $("trCashFx").onchange=()=>{t.cashFx=$("trCashFx").value;tripSync(t,"prefs");renderTrips();};
+  $("trDel").onclick=()=>{const i=fin.trips.findIndex(x=>x.id===t.id); const [x]=fin.trips.splice(i,1); tripOpen=null;
+    if(x.shared){ try{firebase.database().ref("trips/"+x.shared+"/members/"+fbUser.uid).remove();}catch(e){} persistFin(); subscribeTrips(); renderTrips(); toast(`Saliste de ${t.name}`); return; }
+    persistFin(); renderTrips(); toast(`Eliminaste ${x.name}`,"Deshacer",()=>{fin.trips.splice(i,0,x);persistFin();renderTrips();});};
   if(tripTab==="gastos"){
-    const conv=()=>{ const a=parseUSD($("tgAmt").value); const cv=a&&tripConvert(t,a,$("tgPay").value); $("tgConv").innerHTML=!a?"":cv?`= <b>${usdFmt(cv.usd)}</b>${cv.ars?` · <b>${money(cv.ars)}</b> (dólar ${esc(fxName(cv.kind))})`:" · falta la cotización del dólar en pesos"}`:"Falta la cotización de esta moneda: ponela a mano en 💱 Cotización."; };
-    $("tgAmt").oninput=conv; $("tgPay").onchange=()=>{tripPay=$("tgPay").value;conv();};
+    const conv=()=>{ const a=parseUSD($("tgAmt").value); if(J){$("tgConv").innerHTML="";return;} const cv=a&&tripConvert(t,a,$("tgPay").value); $("tgConv").innerHTML=!a?"":cv?`= <b>${usdFmt(cv.usd)}</b>${cv.ars?` · <b>${money(cv.ars)}</b> (dólar ${esc(fxName(cv.kind))})`:" · falta la cotización del dólar en pesos"}`:"Falta la cotización de esta moneda: ponela a mano en 💱 Cotización."; };
+    $("tgAmt").oninput=conv; if($("tgPay")) $("tgPay").onchange=()=>{tripPay=$("tgPay").value;conv();};
     $("tgCats").onclick=e=>{const c=e.target.closest("[data-tc]");if(!c)return;tripCat=c.dataset.tc;$("tgCats").querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",x===c));};
     const shCalc=()=>{ // reparto por montos
       const on=[...$("tgSplit").querySelectorAll(".chip.on")].map(x=>x.dataset.sp);
@@ -1817,20 +1963,20 @@ function renderTrips(){
     $("tgAdd").onclick=()=>{ let a=parseUSD($("tgAmt").value); let shares=null;
       if(t.people.length&&tripSplitMode==="monto"){ const r=shCalc(); if(!r.sum){$("tgErr").hidden=false;$("tgErr").textContent="Poné lo que consumió cada uno.";return;} if(r.diff<-0.005){$("tgErr").hidden=false;$("tgErr").textContent="Los consumos suman más que el total.";return;} a=r.tot; shares=r.shares; }
       if(!(a>0)){$("tgErr").hidden=false;$("tgErr").textContent="Poné el monto.";return;}
-      const cv=tripConvert(t,a,$("tgPay").value)||{usd:0,ars:0,lpu:0,apu:0};
-      const it={id:uid(),date:$("tgDate").value||today,amt:a,cat:tripCat,pay:$("tgPay").value,note:$("tgNote").value.trim().slice(0,80),usd:cv.usd,ars:cv.ars,lpu:cv.lpu,apu:cv.apu,
+      const cv=(J?null:tripConvert(t,a,$("tgPay").value))||{usd:0,ars:0,lpu:0,apu:0};
+      const it={id:uid(),date:$("tgDate").value||today,amt:a,cat:tripCat,pay:$("tgPay")?$("tgPay").value:"efectivo",note:$("tgNote").value.trim().slice(0,80),usd:cv.usd,ars:cv.ars,lpu:cv.lpu,apu:cv.apu,
         ...(t.people.length?{payer:$("tgPayer").value,split:[...$("tgSplit").querySelectorAll(".chip.on")].map(x=>x.dataset.sp),...(shares?{shares}:{})}:{})};
-      t.items.push(it); persistFin(); renderTrips(); toast(`Anotaste ${fmtCur(a,C)}`,"Deshacer",()=>{t.items=t.items.filter(x=>x.id!==it.id);persistFin();renderTrips();}); };
-    el.querySelectorAll("[data-tgrm]").forEach(b=>b.onclick=()=>{const i=t.items.findIndex(x=>x.id===b.dataset.tgrm); const [x]=t.items.splice(i,1); persistFin(); renderTrips(); toast("Eliminaste el gasto","Deshacer",()=>{t.items.splice(i,0,x);persistFin();renderTrips();});});
+      t.items.push(it); tripSync(t,"item",it); renderTrips(); toast(`Anotaste ${fmtCur(a,C)}`,"Deshacer",()=>{t.items=t.items.filter(x=>x.id!==it.id);tripSync(t,"itemdel",it.id);renderTrips();}); };
+    el.querySelectorAll("[data-tgrm]").forEach(b=>b.onclick=()=>{const i=t.items.findIndex(x=>x.id===b.dataset.tgrm); const [x]=t.items.splice(i,1); tripSync(t,"itemdel",x.id); renderTrips(); toast("Eliminaste el gasto","Deshacer",()=>{t.items.splice(i,0,x);tripSync(t,"item",x);renderTrips();});});
     conv();
   } else if(tripTab==="calc"){
     const out=()=>{ const a=parseUSD($("tcIn").value); if(!a){$("tcOut").innerHTML="";return;} const e=tripConvert(t,a,"efectivo"), k=tripConvert(t,a,"tarjeta");
       $("tcOut").innerHTML=!e?`<p class="err">Falta la cotización de esta moneda: ponela a mano en 💱 Cotización.</p>`:`<div class="cardrow"><span>En dólares</span><b class="num">${usdFmt(e.usd)}</b></div><div class="cardrow"><span>En pesos, pagando en efectivo<small>dólar ${esc(fxName(e.kind))}</small></span><b class="num">${e.ars?money(e.ars):"–"}</b></div><div class="cardrow"><span>En pesos, pagando con tarjeta<small>dólar tarjeta</small></span><b class="num">${k.ars?money(k.ars):"–"}</b></div>`; };
     $("tcIn").oninput=out; $("tcIn").focus();
   } else if(tripTab==="lista"){
-    el.querySelectorAll("[data-ck]").forEach(c=>c.onchange=()=>{t.check[+c.dataset.ck].d=c.checked;persistFin();renderTrips();});
-    el.querySelectorAll("[data-ckrm]").forEach(b=>b.onclick=e=>{e.preventDefault();t.check.splice(+b.dataset.ckrm,1);persistFin();renderTrips();});
-    const add=()=>{const v=$("ckNew").value.trim(); if(!v) return; t.check.push({t:v.slice(0,60),d:false}); persistFin(); renderTrips();};
+    el.querySelectorAll("[data-ck]").forEach(c=>c.onchange=()=>{t.check[+c.dataset.ck].d=c.checked;tripSync(t,"check");renderTrips();});
+    el.querySelectorAll("[data-ckrm]").forEach(b=>b.onclick=e=>{e.preventDefault();t.check.splice(+b.dataset.ckrm,1);tripSync(t,"check");renderTrips();});
+    const add=()=>{const v=$("ckNew").value.trim(); if(!v) return; t.check.push({t:v.slice(0,60),d:false}); tripSync(t,"check"); renderTrips();};
     $("ckAdd").onclick=add; $("ckNew").onkeydown=e=>{if(e.key==="Enter")add();};
   }
 }
@@ -1969,7 +2115,7 @@ function renderFinanzas(){
     <div class="chips" id="fCats" style="margin-top:10px">${isInc?INC_CATS.map(([k,l,e])=>`<button class="chip${incCat===k?" on":""}" data-icat="${k}">${e} ${esc(l)}</button>`).join(""):FIN_CATS.filter(x=>x[0]!=="suscripciones").map(([k,l,e])=>`<button class="chip${finCat===k?" on":""}" data-fcat="${k}">${e} ${esc(l)}</button>`).join("")}</div>
     <input class="input" id="fNote" placeholder="${isInc?"Detalle (opcional): ej. sueldo de noviembre":"Detalle (opcional): ej. cena con amigos"}" maxlength="80">
     <button class="btn" id="fAddBtn" style="margin-top:10px">${isInc?"Agregar ingreso":"Agregar gasto"}</button><p class="err" id="fErr" hidden></p>`;
-  renderFx(); renderCards(); renderCuotas(); renderTrips();
+  renderFx(); renderCards(); renderCuotas(); renderTrips(true);
   // suscripciones
   const act=fin.subs.filter(x=>!x.paused); const monthly=act.reduce((acc,x)=>acc+(x.cycle==="anual"?(+x.amount||0)/12:(+x.amount||0)),0);
   const nextOf=sb=>{const ch=subCharges(t,addDays(t,400)).find(cc=>cc.sub===sb);return ch?ch.date:null;};
@@ -3098,8 +3244,9 @@ function importFromURL(){
   if(!q.has("pasos")&&!q.has("activas")) return;
   const d=/^\d{4}-\d{2}-\d{2}$/.test(q.get("fecha")||"")?q.get("fecha"):todayStr();
   const day=getDay(d); const msg=[];
-  if(q.has("pasos")){day.steps=Math.round(parseNum(q.get("pasos")));msg.push(fmt(day.steps)+" pasos");}
-  if(q.has("activas")){day.act=Math.round(parseNum(q.get("activas")));msg.push(fmt(day.act)+" kcal activas");}
+  const whole=v=>{let t=String(v||"").replace(/[^\d.,]/g,""); t=t.replace(/[.,]\d{1,2}$/,""); return +t.replace(/[.,]/g,"")||0;};
+  if(q.has("pasos")){day.steps=whole(q.get("pasos"));msg.push(fmt(day.steps)+" pasos");}
+  if(q.has("activas")){day.act=whole(q.get("activas"));msg.push(fmt(day.act)+" kcal activas");}
   persistDay(d); render(); toast("Importado del celular: "+msg.join(" y "));
   try{history.replaceState(null,"",location.pathname+location.hash);}catch(e){}
 }
