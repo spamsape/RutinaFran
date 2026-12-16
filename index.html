@@ -299,6 +299,9 @@
   .tripsum div{background:#f8f6f0;border-radius:12px;padding:10px}
   .tripsum span{display:block;font-size:12px;color:var(--muted)} .tripsum b{display:block;font-size:17px;margin-top:2px} .tripsum small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
   .calcout{margin-top:8px}
+  .bstats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+  .bstat{background:#f8f6f0;border-radius:12px;padding:10px}
+  .bstat span{display:block;font-size:12px;color:var(--muted)} .bstat b{display:block;font-size:19px;margin-top:2px} .bstat small{font-size:12px}
   .cardbox{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:10px}
   .cardrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
   .cardrow small{display:block;color:var(--muted);font-size:12px}
@@ -496,6 +499,7 @@
   <main id="v-prog" class="view" hidden>
     <section class="card" id="resumen"></section>
     <section class="card" id="chalCard"></section>
+    <section class="card" id="bodyCard"></section>
     <div id="progTop"></div>
     <div class="stats" id="stats"></div>
     <section class="card">
@@ -539,6 +543,8 @@
 
 <script>
 /* Pegá acá el bloque de Firebase (firebaseConfig). Si queda en null, la página guarda solo en el dispositivo. */
+// Clave del sitio de reCAPTCHA v3 para App Check (la usa la IA que lee etiquetas). Es pública: va acá.
+const RECAPTCHA_SITE_KEY = "";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyC2vtpI9Ij-Sn2AOxYSwpglfvfyGIakZJo",
   authDomain: "mejoreshabitos2-0.firebaseapp.com",
@@ -1523,8 +1529,86 @@ function openChalJoin(){
     }catch(e){ err("No se pudo entrar. Revisá tu conexión."); }
   };
 }
+
+/* ---------- Mi cuerpo: mediciones (bioimpedancia / antropometría) ---------- */
+const BODY_PROMPT=`Esta foto es el informe de una medición de composición corporal (bioimpedancia tipo InBody/Tanita o antropometría de un nutricionista).
+Extraé los valores y respondé SOLO con JSON válido: {"date":"AAAA-MM-DD o vacío","weight_kg":number,"body_fat_pct":number,"muscle_kg":number,"fat_kg":number,"visceral":number,"water_pct":number,"waist_cm":number}.
+- body_fat_pct: porcentaje de grasa corporal (o "masa adiposa %").
+- muscle_kg: masa muscular en kg; si figura "masa muscular esquelética", usá esa.
+- Si un dato no aparece, poné 0. Usá punto decimal.`;
+function bodyList(){ return [...(profile.body||[])].filter(Boolean).sort((a,b)=>a.date<b.date?-1:1); }
+function spark(vals,color){ const v=vals.filter(x=>x>0); if(v.length<2) return ""; const mn=Math.min(...v), mx=Math.max(...v), W=110, H=26, rg=mx-mn||1;
+  const pts=vals.map((x,i)=>x>0?`${(i/(vals.length-1)*W).toFixed(1)},${(H-2-(x-mn)/rg*(H-4)).toFixed(1)}`:null).filter(Boolean).join(" ");
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`; }
+function renderBody(){
+  const el=$("bodyCard"); if(!el) return; const L=bodyList(); const d1=x=>(Math.round((+x||0)*10)/10).toLocaleString("es-AR");
+  if(!L.length){ el.innerHTML=`<div class="card-head"><h2>🧍 Mi cuerpo</h2></div><p class="muted" style="margin:6px 0 10px;font-size:14px">Opcional: si te hacés una medición (balanza de bioimpedancia, InBody o antropometría con nutricionista), subí la foto del resultado. Así el cálculo de calorías usa tu % de grasa real y ves cómo cambia tu cuerpo, no solo tu peso.</p><button class="btn" id="bdAdd">+ Cargar medición</button>`; $("bdAdd").onclick=()=>openBodyForm(); return; }
+  const last=L[L.length-1], prev=L.length>1?L[L.length-2]:null;
+  const delta=(k,goodDown)=>{ if(!prev||!(+prev[k]>0)||!(+last[k]>0)) return ""; const d=last[k]-prev[k]; if(Math.abs(d)<0.05) return `<small class="muted">=</small>`; const good=goodDown?d<0:d>0; return `<small style="color:${good?"var(--green-ink)":"var(--warn)"}">${d>0?"▲":"▼"} ${d1(Math.abs(d))}</small>`; };
+  const stat=(lab,val,unit,k,goodDown,color)=>+val>0?`<div class="bstat"><span>${lab}</span><b class="num">${d1(val)}<small style="font-weight:500"> ${unit}</small></b>${delta(k,goodDown)}<div>${spark(L.map(x=>+x[k]||0),color)}</div></div>`:"";
+  const fp=+last.fat||0, w=+last.weight||+profile.weight||0, goal=+profile.fatGoal||0;
+  let goalHtml="";
+  if(goal&&fp&&w){ const lean=w*(1-fp/100), targetW=lean/(1-goal/100), toLose=Math.max(0,w-targetW);
+    let pace=""; const first=L.find(x=>+x.fat>0&&+x.weight>0); if(first&&first!==last){ const wk=Math.max(1,diffDays(first.date,last.date)/7); const fk0=first.weight*first.fat/100, fk1=w*fp/100; const perWk=(fk0-fk1)/wk;
+      pace=perWk>0.05?` Vas perdiendo <b>${d1(perWk)} kg de grasa por semana</b>${toLose>0?`: a este ritmo llegás en unas <b>${Math.ceil(toLose/perWk)} semanas</b>`:""}.`:` Entre tus mediciones la grasa no bajó: revisá el tope de calorías y la proteína.`; }
+    goalHtml=fp<=goal?`<div class="movebox">🎯 ¡Llegaste a tu objetivo de ${d1(goal)}% de grasa! <button class="link" data-bgoal>Cambiar</button></div>`
+      :`<div class="movebox">🎯 Objetivo: <b>${d1(goal)}% de grasa</b>. Te faltan <b>${d1(fp-goal)} puntos</b>, unos <b>${d1(toLose)} kg de grasa</b> (pesarías ≈ ${d1(targetW)} kg manteniendo tu músculo).${pace} <button class="link" data-bgoal>Cambiar</button></div>`; }
+  el.innerHTML=`<div class="card-head"><h2>🧍 Mi cuerpo</h2><span class="muted" style="font-size:13px">última: ${esc(clean(fShort.format(fromStr(last.date))))}</span></div>
+    <div class="bstats">${stat("Peso",last.weight,"kg","weight",true,"#7a7a7a")}${stat("Grasa",last.fat,"%","fat",true,"#d9822b")}${stat("Músculo",last.muscle,"kg","muscle",false,"#2f7d4f")}${stat("Grasa visceral",last.visceral,"","visceral",true,"#b5534a")}${stat("Cintura",last.waist,"cm","waist",true,"#5a6fb0")}</div>
+    ${goalHtml||(fp?`<button class="link" data-bgoal style="margin-top:8px">🎯 Ponerme un objetivo de % de grasa</button>`:"")}
+    <div class="new-row" style="margin-top:10px"><button class="btn" id="bdAdd">+ Cargar medición</button></div>
+    <details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px;color:var(--muted)">Ver todas las mediciones (${L.length})</summary>
+      ${[...L].reverse().map(x=>`<div class="fitem"><span class="em">📏</span><div class="info"><div class="name">${esc(clean(fShort.format(fromStr(x.date))))}</div><div class="meta num">${[x.weight?d1(x.weight)+" kg":"",x.fat?d1(x.fat)+"% grasa":"",x.muscle?d1(x.muscle)+" kg músculo":"",x.visceral?"visceral "+d1(x.visceral):"",x.waist?d1(x.waist)+" cm cintura":""].filter(Boolean).join(" · ")}</div></div><button class="del" data-bdrm="${x.id}" aria-label="Borrar">×</button></div>`).join("")}</details>`;
+  $("bdAdd").onclick=()=>openBodyForm();
+  el.querySelectorAll("[data-bgoal]").forEach(b=>b.onclick=openFatGoal);
+  el.querySelectorAll("[data-bdrm]").forEach(b=>b.onclick=()=>{ const i=(profile.body||[]).findIndex(x=>x.id===b.dataset.bdrm); if(i<0) return; const [x]=profile.body.splice(i,1); persistProfile(); renderBody(); toast("Medición borrada","Deshacer",()=>{profile.body.splice(i,0,x);persistProfile();renderBody();}); });
+}
+function openFatGoal(){
+  const L=bodyList(), last=L[L.length-1]||{};
+  openSheet("🎯 Objetivo de grasa",`<p class="muted" style="margin:0 0 10px;font-size:13.5px">Hoy estás en <b>${last.fat?String(last.fat).replace(".",","):"–"}%</b>. Como referencia en hombres: 10–15% es atlético, 15–20% en forma; en mujeres: 18–23% atlético, 23–28% en forma.</p>
+    <div class="chips" id="fgChips">${[10,12,15,18,20,22,25].map(x=>`<button class="chip${+profile.fatGoal===x?" on":""}" data-fg="${x}">${x}%</button>`).join("")}</div>
+    <label class="field"><span>U otro valor (%)</span><input class="input num" id="fgIn" inputmode="decimal" value="${profile.fatGoal&&![10,12,15,18,20,22,25].includes(+profile.fatGoal)?String(profile.fatGoal).replace(".",","):""}"></label>
+    <button class="btn" id="fgSave">Guardar objetivo</button>${profile.fatGoal?`<button class="link" id="fgDel" style="margin-top:10px;color:var(--warn)">Quitar objetivo</button>`:""}`);
+  let v=+profile.fatGoal||0;
+  $("fgChips").onclick=e=>{const c=e.target.closest("[data-fg]");if(!c)return;v=+c.dataset.fg;$("fgIn").value="";$("fgChips").querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",x===c));};
+  $("fgSave").onclick=()=>{ const t=+String($("fgIn").value).replace(",","."); if(t>0) v=t; if(!(v>=3&&v<=50)){toast("Elegí un objetivo entre 3% y 50%");return;} profile.fatGoal=v; persistProfile(); closeSheet(); renderBody(); toast("Objetivo guardado"); };
+  if($("fgDel")) $("fgDel").onclick=()=>{ delete profile.fatGoal; persistProfile(); closeSheet(); renderBody(); };
+}
+function openBodyForm(){
+  openSheet("📏 Cargar medición",`<p class="muted" style="margin:0 0 10px;font-size:13.5px">Sacale una foto al resultado y la IA completa los números. Revisalos antes de guardar. Todo es opcional menos la fecha. La foto no se guarda.</p>
+    <label class="photo-btn" style="display:flex;justify-content:center;margin-bottom:10px">📸 Foto del resultado<input type="file" accept="image/*" id="bdFile" hidden></label>
+    <p class="muted" id="bdMsg" style="margin:-4px 0 8px;font-size:13px" hidden></p>
+    <label class="field"><span>Fecha de la medición</span><input class="input" id="bdDate" type="date" value="${todayStr()}" max="${todayStr()}"></label>
+    <div class="new-row" style="margin-top:0"><label class="field" style="margin:0;flex:1"><span>Peso (kg)</span><input class="input num" id="bdW" inputmode="decimal" placeholder="${esc(String(profile.weight||""))}"></label><label class="field" style="margin:0;flex:1"><span>% de grasa</span><input class="input num" id="bdF" inputmode="decimal"></label></div>
+    <div class="new-row"><label class="field" style="margin:0;flex:1"><span>Masa muscular (kg)</span><input class="input num" id="bdM" inputmode="decimal"></label><label class="field" style="margin:0;flex:1"><span>Grasa visceral (nivel)</span><input class="input num" id="bdV" inputmode="decimal"></label></div>
+    <div class="new-row"><label class="field" style="margin:0;flex:1"><span>% de agua (opcional)</span><input class="input num" id="bdA" inputmode="decimal"></label><label class="field" style="margin:0;flex:1"><span>Cintura (cm, opcional)</span><input class="input num" id="bdC" inputmode="decimal"></label></div>
+    <button class="btn" id="bdSave" style="margin-top:12px">Guardar medición</button><p class="err" id="bdErr" hidden></p>`);
+  const n=id=>+String($(id).value||"").replace(",",".")||0;
+  $("bdFile").onchange=async e=>{ const file=e.target.files[0]; if(!file) return; const m=$("bdMsg"); m.hidden=false; m.innerHTML=`<span class="spinner"></span> Leyendo el resultado…`;
+    try{ const img=await shrink(file).catch(()=>file); const d=await readLabelAI(img,BODY_PROMPT); const put=(id,v)=>{ if(+v>0) $(id).value=String(+(+v).toFixed(1)).replace(".",","); };
+      put("bdW",d.weight_kg); put("bdF",d.body_fat_pct); put("bdM",d.muscle_kg); put("bdV",d.visceral); put("bdA",d.water_pct); put("bdC",d.waist_cm);
+      if(/^\d{4}-\d{2}-\d{2}$/.test(d.date||"")&&d.date<=todayStr()) $("bdDate").value=d.date;
+      m.innerHTML="✅ Listo. Revisá que los números coincidan con tu informe.";
+    }catch(err){ m.innerHTML=`<span class="err">${esc(err&&err.msg?err.msg.replace("la etiqueta","el resultado"):"No pude leer el resultado. Probá con otra foto o completalo a mano.")}</span>`; } };
+  $("bdSave").onclick=()=>{ const x={id:uid(),date:$("bdDate").value||todayStr(),weight:n("bdW"),fat:n("bdF"),muscle:n("bdM"),visceral:n("bdV"),water:n("bdA"),waist:n("bdC")}; const er=$("bdErr");
+    if(!x.weight&&!x.fat&&!x.muscle&&!x.waist){er.hidden=false;er.textContent="Cargá al menos un dato (peso, % de grasa, músculo o cintura).";return;}
+    if(x.fat&&(x.fat<3||x.fat>60)){er.hidden=false;er.textContent="El % de grasa tiene que estar entre 3 y 60.";return;}
+    profile.body=[...(profile.body||[]),x];
+    const latest=bodyList().pop(); let changed=false;
+    if(latest.id===x.id){ if(x.weight){profile.weight=x.weight;changed=true;} if(x.fat){profile.bodyFat=String(x.fat);changed=true;} }
+    persistProfile(); closeSheet(); renderBody(); toast("Medición guardada");
+    if(changed&&profile.configured){ const g=calcGoals(profile); if(g&&Math.abs(g.kcal-(+profile.kcal||0))>=30) offerGoalUpdate(g); } };
+}
+function offerGoalUpdate(g){
+  openSheet("Tu cálculo con la medición nueva",`<p style="margin:0 0 10px;line-height:1.5">Con tu peso y tu % de grasa reales (fórmula <b>${esc(g.formula)}</b>), tu tope quedaría así:</p>
+    <div class="tripsum"><div><span>Tope de calorías</span><b class="num">${fmt(g.kcal)} kcal</b><small class="num">antes ${fmt(profile.kcal||0)}</small></div><div><span>Proteína</span><b class="num">${g.protein} g</b><small class="num">antes ${fmt(profile.protein||0)} g</small></div></div>
+    <button class="btn" id="ogYes" style="margin-top:12px">Actualizar mi tope</button><button class="btn ghost" id="ogNo" style="margin-top:8px">Dejarlo como está</button>`);
+  $("ogYes").onclick=()=>{ profile={...profile,kcal:g.kcal,protein:g.protein,carbs:g.carbs,fat:g.fat}; persistProfile(); closeSheet(); render(); toast("Tope actualizado"); };
+  $("ogNo").onclick=closeSheet;
+}
+
 function renderProgreso(){
-  renderResumen(); renderChallenges();
+  renderResumen(); renderChallenges(); renderBody();
   const P=period(); const t=todayStr();
   const elapsed=P.last>=P.start?diffDays(P.start,P.last)+1:0;
   let top="";
@@ -2260,7 +2344,7 @@ function fitSheet(){ const s=$("sheet"), vv=window.visualViewport; if(!s||s.hidd
   if(kb>60&&window.innerWidth<640){ s.style.bottom=kb+"px"; s.style.height=s.classList.contains("tall")?Math.round(vv.height-8)+"px":""; s.style.maxHeight=Math.round(vv.height-8)+"px"; }
   else { s.style.bottom=""; s.style.height=""; s.style.maxHeight=""; } }
 if(window.visualViewport){ visualViewport.addEventListener("resize",fitSheet); visualViewport.addEventListener("scroll",fitSheet); }
-function closeSheet(){ $("sheet").hidden=true; $("backdrop").hidden=true; document.body.style.overflow=""; if(aiAbort) aiAbort.abort(); }
+function closeSheet(){ stopScan(); $("sheet").hidden=true; $("backdrop").hidden=true; document.body.style.overflow=""; if(aiAbort) aiAbort.abort(); }
 $("backdrop").onclick=closeSheet;
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("sheet").hidden) closeSheet();});
 
@@ -2312,9 +2396,108 @@ function recents(){
     for(const e of es){const key=e.name+"|"+e.amount; if(seen.has(key))continue; seen.add(key); out.push(e); if(out.length>=8) return out;} }
   return out;
 }
+
+/* ---------- Escanear productos (código de barras) + IA que lee la etiqueta ---------- */
+let PRODS={}, prodsLoaded=false, scanCam=null;
+function prodPlural(u){ u=String(u||"unidad").trim(); return /[aeiouáéó]$/i.test(u)?u+"s":u+"es"; }
+function prodToFood(pr){ const pg=+pr.pg||100, n=+pr.n||0, uName=(pr.u||"").trim()||"unidad";
+  return {name:pr.name+(pr.brand?` (${pr.brand})`:""),cat:"comida",kcal:+pr.kcal||0,p:+pr.p||0,c:+pr.c||0,f:+pr.f||0,portion:n?`${n} ${n===1?uName:prodPlural(uName)} (${r0(pg)} g)`:`1 porción (${r0(pg)} g)`,pg,unit:"g",
+    ...(n?{ug:pg/n,u:[uName,prodPlural(uName)]}:{}),pkg:+pr.pkg||0,note:pr.src==="off"?"Open Food Facts":"de la etiqueta",kw:"escaneado producto "+(pr.code||""),code:pr.code,prod:true}; }
+function prodAdd(pr){ if(!pr||!pr.code) return; PRODS[pr.code]=pr; const i=FOODS.findIndex(f=>f.code===pr.code); const fd=prodToFood(pr); if(i>=0) FOODS[i]=fd; else FOODS.push(fd); }
+function prodLocalLoad(){ try{ const o=JSON.parse(localStorage.getItem("cc-prod")||"{}"); for(const pr of Object.values(o)) prodAdd(pr); }catch(e){} }
+function prodLocalSave(){ try{ localStorage.setItem("cc-prod",JSON.stringify(PRODS)); }catch(e){} }
+prodLocalLoad();
+async function prodLoadShared(){ if(prodsLoaded||!chalOK()) return; prodsLoaded=true;
+  try{ const sn=await firebase.database().ref("products").once("value"); const v=sn.val()||{}; for(const pr of Object.values(v)) if(pr&&pr.code) prodAdd(pr); prodLocalSave(); }catch(e){ prodsLoaded=false; } }
+async function prodSave(pr){ prodAdd(pr); prodLocalSave();
+  if(chalOK()){ try{ await firebase.database().ref("products/"+pr.code).set(JSON.parse(JSON.stringify(pr))); }catch(e){ toast("Se guardó en tu celular, pero no en la base compartida (revisá las reglas de Firebase)"); } } }
+async function prodLookupOFF(code){
+  try{ const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_es,brands,serving_quantity,product_quantity,nutriments`,{cache:"no-store"}); if(!r.ok) return null;
+    const j=await r.json(); const pd=j&&j.product; if(!pd||!pd.nutriments) return null; const nu=pd.nutriments;
+    const kcal=+nu["energy-kcal_100g"]||(+nu["energy_100g"]?nu["energy_100g"]/4.184:0); if(!(kcal>0)) return null;
+    return {code,name:String(pd.product_name_es||pd.product_name||"Producto").trim().slice(0,60),brand:String(pd.brands||"").split(",")[0].trim().slice(0,30),kcal:+kcal.toFixed(1),p:+(+nu.proteins_100g||0).toFixed(1),c:+(+nu.carbohydrates_100g||0).toFixed(1),f:+(+nu.fat_100g||0).toFixed(1),pg:+pd.serving_quantity||100,n:0,u:"",pkg:+pd.product_quantity||0,src:"off",at:Date.now()};
+  }catch(e){ return null; } }
+function stopScan(){ if(scanCam){ const c=scanCam; scanCam=null; try{ c.stop().then(()=>{try{c.clear();}catch(e){}}).catch(()=>{}); }catch(e){} } }
+function loadScript(src){ return new Promise((res,rej)=>{ if([...document.scripts].some(x=>x.src===src)) return res(); const sc=document.createElement("script"); sc.src=src; sc.onload=res; sc.onerror=rej; document.head.appendChild(sc); }); }
+async function renderScan(){
+  const b=$("addBody"); b.onclick=null; prodLoadShared();
+  b.innerHTML=`<button class="chip" id="back" style="margin-bottom:12px">‹ Volver</button>
+    <h4 style="margin:0 0 4px;font-size:17px">📷 Escanear producto</h4>
+    <p class="muted" style="margin:0 0 10px;font-size:13px">Apuntá la cámara al código de barras del paquete (o al QR).</p>
+    <div id="scanBox" style="width:100%;min-height:220px;border-radius:14px;overflow:hidden;background:#111"></div>
+    <p class="err" id="scanErr" hidden></p>
+    <div class="new-row" style="margin-top:10px"><input class="input num" id="scanCode" inputmode="numeric" placeholder="O escribí los números del código" maxlength="14"><button class="btn" id="scanGo" style="flex:0 0 auto;width:auto;padding:0 16px">Buscar</button></div>`;
+  $("back").onclick=()=>{stopScan();renderSearch();};
+  $("scanGo").onclick=()=>{ const c=$("scanCode").value.replace(/\D/g,""); if(c.length>=6){stopScan();prodFound(c);} };
+  try{ await loadScript("https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js");
+    if(!$("scanBox")) return; const F=window.Html5QrcodeSupportedFormats;
+    scanCam=new Html5Qrcode("scanBox",{formatsToSupport:[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.CODE_128,F.QR_CODE],verbose:false});
+    let done=false;
+    await scanCam.start({facingMode:"environment"},{fps:10,qrbox:(w,h)=>({width:Math.round(w*0.85),height:Math.round(Math.min(h,w)*0.45)})},txt=>{ if(done) return; done=true; const c=String(txt).replace(/\D/g,""); if(navigator.vibrate) navigator.vibrate(60); stopScan(); if(c.length>=6) prodFound(c); else { $("scanErr").hidden=false; $("scanErr").textContent="Ese código no es de un producto. Probá con el código de barras."; done=false; } },()=>{});
+  }catch(e){ if($("scanErr")){ $("scanErr").hidden=false; $("scanErr").textContent="No pude abrir la cámara. Dale permiso a la cámara en el navegador, o escribí los números del código abajo."; } }
+}
+async function prodFound(code){
+  const b=$("addBody"); if(!b) return;
+  if(PRODS[code]){ renderAmount(prodToFood(PRODS[code])); return; }
+  b.innerHTML=`<p class="muted" style="padding:20px 4px;text-align:center"><span class="spinner"></span> Buscando el producto ${esc(code)}…</p>`;
+  await prodLoadShared(); if(PRODS[code]){ renderAmount(prodToFood(PRODS[code])); return; }
+  if(chalOK()){ try{ const sn=await firebase.database().ref("products/"+code).once("value"); if(sn.val()){ prodAdd(sn.val()); prodLocalSave(); renderAmount(prodToFood(sn.val())); return; } }catch(e){} }
+  const off=await prodLookupOFF(code);
+  if(off){ renderProdForm(off,"Lo encontré en Open Food Facts. Revisá los datos y completá cuántas unidades trae la porción si querés."); return; }
+  renderProdForm({code,name:"",brand:"",kcal:0,p:0,c:0,f:0,pg:0,n:0,u:"",pkg:0,src:"label"},"No está en la base todavía. Sacale una foto a la <b>tabla nutricional</b> y la IA carga los datos sola.",true);
+}
+function renderProdForm(pr,msg,askPhoto){
+  const b=$("addBody"); if(!b) return; const k=x=>x?String(+(+x).toFixed(1)).replace(".",","):"";
+  const per=pr.pg?pr.pg/100:1; // valores por porción para mostrar
+  b.innerHTML=`<button class="chip" id="back" style="margin-bottom:12px">‹ Volver</button>
+    <h4 style="margin:0 0 6px;font-size:17px">📦 Producto ${esc(pr.code)}</h4>
+    <p class="muted" style="margin:0 0 10px;font-size:13px">${msg}</p>
+    <label class="photo-btn" style="display:flex;justify-content:center;margin-bottom:10px">📸 ${askPhoto?"Sacar foto a la tabla nutricional":"Leer la tabla con una foto (opcional)"}<input type="file" accept="image/*" capture="environment" id="lblFile" hidden></label>
+    <p class="muted" id="lblMsg" style="margin:-4px 0 8px;font-size:13px" hidden></p>
+    <div class="new-row" style="margin-top:0"><label class="field" style="margin:0;flex:2"><span>Nombre</span><input class="input" id="pfName" value="${esc(pr.name)}" placeholder="Ej: Galletitas Chocolinas" maxlength="60"></label><label class="field" style="margin:0;flex:1"><span>Marca</span><input class="input" id="pfBrand" value="${esc(pr.brand||"")}" maxlength="30"></label></div>
+    <div class="section-label" style="margin-top:10px">Según la etiqueta, una porción…</div>
+    <div class="new-row" style="margin-top:0"><label class="field" style="margin:0;flex:1"><span>pesa (g)</span><input class="input num" id="pfPg" inputmode="decimal" value="${k(pr.pg)}" placeholder="30"></label><label class="field" style="margin:0;flex:1"><span>son (unidades)</span><input class="input num" id="pfN" inputmode="numeric" value="${pr.n||""}" placeholder="5"></label><label class="field" style="margin:0;flex:1.2"><span>de qué</span><input class="input" id="pfU" value="${esc(pr.u||"")}" placeholder="galletita"></label></div>
+    <div class="new-row"><label class="field" style="margin:0;flex:1"><span>kcal</span><input class="input num" id="pfK" inputmode="decimal" value="${k(pr.kcal*per)}"></label><label class="field" style="margin:0;flex:1"><span>Prot. (g)</span><input class="input num" id="pfP" inputmode="decimal" value="${k(pr.p*per)}"></label><label class="field" style="margin:0;flex:1"><span>Carb. (g)</span><input class="input num" id="pfC" inputmode="decimal" value="${k(pr.c*per)}"></label><label class="field" style="margin:0;flex:1"><span>Grasas (g)</span><input class="input num" id="pfF" inputmode="decimal" value="${k(pr.f*per)}"></label></div>
+    <label class="field" style="margin:8px 0 0"><span>Peso del paquete entero (g, opcional)</span><input class="input num" id="pfPkg" inputmode="decimal" value="${k(pr.pkg)}" placeholder="170"></label>
+    <button class="btn" id="pfSave" style="margin-top:12px">Guardar y usar</button><p class="err" id="pfErr" hidden></p>
+    <p class="muted" style="margin:8px 0 0;font-size:12px">Queda guardado: la próxima vez que lo escanees o lo busques${STANDALONE?" (vos o tus amigos)":""}, aparece directo.</p>`;
+  $("back").onclick=renderSearch;
+  const num=id=>{const v=String($(id).value||"").replace(",",".");return +v||0;};
+  $("lblFile").onchange=async e=>{ const file=e.target.files[0]; if(!file) return; const m=$("lblMsg"); m.hidden=false; m.innerHTML=`<span class="spinner"></span> Leyendo la etiqueta…`;
+    try{ const img=await shrink(file).catch(()=>file); const d=await readLabelAI(img);
+      const set=(id,v)=>{ if(v!=null&&v!==""&&!(typeof v==="number"&&!(v>0)&&id!=="pfP"&&id!=="pfF"&&id!=="pfC")) $(id).value=typeof v==="number"?String(+v.toFixed(1)).replace(".",","):v; };
+      if(!$("pfName").value) set("pfName",d.name||""); if(!$("pfBrand").value) set("pfBrand",d.brand||"");
+      set("pfPg",+d.portion_g||0); set("pfN",+d.units_per_portion||""); set("pfU",d.unit_name||""); set("pfK",+d.kcal||0); set("pfP",+d.protein||0); set("pfC",+d.carbs||0); set("pfF",+d.fat||0); if(+d.package_g>0) set("pfPkg",+d.package_g);
+      m.innerHTML="✅ Listo. Revisá que los números coincidan con la etiqueta y tocá Guardar.";
+    }catch(err){ m.innerHTML=`<span class="err">${esc(err&&err.msg||"No pude leer la etiqueta. Probá con otra foto más de cerca y con luz, o completalo a mano.")}</span>`; } };
+  $("pfSave").onclick=async()=>{ const pg=num("pfPg"), kc=num("pfK"); const er=$("pfErr");
+    if(!$("pfName").value.trim()){er.hidden=false;er.textContent="Poné el nombre del producto.";return;}
+    if(!(pg>0)||!(kc>0)){er.hidden=false;er.textContent="Completá cuánto pesa la porción y sus calorías.";return;}
+    const f100=100/pg; const out={code:pr.code,name:$("pfName").value.trim().slice(0,60),brand:$("pfBrand").value.trim().slice(0,30),kcal:+(kc*f100).toFixed(1),p:+(num("pfP")*f100).toFixed(1),c:+(num("pfC")*f100).toFixed(1),f:+(num("pfF")*f100).toFixed(1),pg,n:Math.round(num("pfN"))||0,u:$("pfU").value.trim().slice(0,20),pkg:num("pfPkg")||0,src:pr.src||"label",at:Date.now(),by:STANDALONE&&fbUser?fbUser.uid:"local"};
+    if(out.kcal>950){er.hidden=false;er.textContent="Las calorías parecen demasiado altas para esa porción. Revisalas.";return;}
+    await prodSave(out); toast("Producto guardado"); renderAmount(prodToFood(out)); };
+}
+async function readLabelAI(img,customPrompt){
+  const prompt=customPrompt||`Leé la tabla de información nutricional de esta foto de un envase argentino. Devolvé los valores POR PORCIÓN tal como dice la etiqueta.
+Respondé SOLO con JSON válido con esta forma: {"name":"nombre del producto si se ve, si no vacío","brand":"marca si se ve","portion_g":number,"units_per_portion":number o 0 (ej. 5 si dice "porción 30 g (5 galletitas)"),"unit_name":"nombre en singular de la unidad, ej. galletita, o vacío","kcal":number,"protein":number,"carbs":number,"fat":number,"package_g":number o 0 (peso neto si se ve)}.
+Si la etiqueta muestra valores cada 100 g y por porción, usá los de la porción. Las calorías en kcal (no kJ).`;
+  if(!STANDALONE){ const sample=await getSample(); if(!sample) throw {msg:"La IA no está disponible acá. Completalo a mano."};
+    if(typeof sample.json==="function") return await sample.json(prompt,{images:[img],modelTier:"default"});
+    const r=await sample(prompt,{images:[img]}); const mm=r.text.match(/\{[\s\S]*\}/); return JSON.parse(mm?mm[0]:r.text); }
+  // Página de GitHub: IA de Google (Gemini) a través de Firebase AI Logic
+  const V="12.5.0"; let mods; try{ mods=await Promise.all([import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),import(`https://www.gstatic.com/firebasejs/${V}/firebase-ai.js`),RECAPTCHA_SITE_KEY?import(`https://www.gstatic.com/firebasejs/${V}/firebase-app-check.js`):null]); }catch(e){ throw {msg:"No pude cargar la IA (¿sin internet?). Completalo a mano."}; }
+  const [A,AI,AC]=mods; let app=A.getApps().find(x=>x.name==="ai");
+  if(!app){ app=A.initializeApp(FIREBASE_CONFIG,"ai"); if(AC&&RECAPTCHA_SITE_KEY){ try{ AC.initializeAppCheck(app,{provider:new AC.ReCaptchaV3Provider(RECAPTCHA_SITE_KEY),isTokenAutoRefreshEnabled:true}); }catch(e){} } }
+  const model=AI.getGenerativeModel(AI.getAI(app,{backend:new AI.GoogleAIBackend()}),{model:"gemini-2.5-flash",generationConfig:{responseMimeType:"application/json"}});
+  const b64=await new Promise((res,rej)=>{const fr=new FileReader(); fr.onload=()=>res(String(fr.result).split(",")[1]); fr.onerror=rej; fr.readAsDataURL(img);});
+  try{ const r=await model.generateContent([prompt,{inlineData:{data:b64,mimeType:img.type||"image/jpeg"}}]); const t=r.response.text(); const mm=t.match(/\{[\s\S]*\}/); return JSON.parse(mm?mm[0]:t); }
+  catch(e){ const s2=String(e&&e.message||e); throw {msg:/api-not-enabled|PERMISSION|not been used|firebasevertexai|firebaseml|AI Logic|403|app-check|appCheck|401/i.test(s2)?"La IA todavía no está activada en Firebase (AI Logic y App Check). Mientras, completalo a mano.":/quota|429|RESOURCE_EXHAUSTED/i.test(s2)?"Se usó el límite gratis de la IA por hoy. Completalo a mano o probá mañana.":"No pude leer la etiqueta. Probá con otra foto más de cerca y con luz, o completalo a mano."}; }
+}
+
 function renderSearch(){
   const b=$("addBody"); b.onclick=null;
-  b.innerHTML=`<input class="input" id="q" placeholder="Buscá: pollo, arroz, banana…" autocomplete="off"><div id="results"></div>`;
+  b.innerHTML=`<div class="new-row" style="margin:0;position:sticky;top:0;z-index:2;background:var(--card,#fff)"><input class="input" id="q" placeholder="Buscá: pollo, arroz, banana…" autocomplete="off" style="position:static"><button class="btn" id="scanBtn" aria-label="Escanear código de barras" style="flex:0 0 auto;width:auto;padding:0 14px;font-size:20px">📷</button></div><div id="results"></div>`;
+  $("scanBtn").onclick=renderScan; prodLoadShared();
   const q=$("q"); q.oninput=()=>drawResults(q.value); drawResults(""); setTimeout(()=>q.focus(),50);
 }
 function drawResults(qs){
@@ -2327,7 +2510,7 @@ function drawResults(qs){
   }
   const words=n.split(/\s+/).filter(Boolean); const list=n?FOODS.filter(f=>{const nm=norm(f.name+" "+(f.kw||""));return words.every(w=>nm.includes(w));}):FOODS;
   html+=list.map(f=>`<button class="row" data-food="${FOODS.indexOf(f)}"><div class="info"><div class="name">${esc(f.name)}</div><div class="meta">${esc(f.portion)}</div></div><span class="kcal num">${r0(f.kcal*f.pg/100)} kcal</span></button>`).join("");
-  if(n&&!list.length) html+=`<p class="muted" style="padding:10px 4px">No lo encontré en la lista. Probá en <b>Foto / IA</b> describiéndolo, o armalo en <b>Armar plato</b>.</p>`;
+  if(n&&!list.length) html+=`<p class="muted" style="padding:10px 4px">No lo encontré en la lista. Si es un producto con envase, tocá <b>📷</b> y escaneá el código. Si no, probá en <b>Foto / IA</b> o armalo en <b>Armar plato</b>.</p>`;
   out.innerHTML=html;
   out.onclick=e=>{
     if(e.target.closest("[data-trago]")){renderTrago();return;}
