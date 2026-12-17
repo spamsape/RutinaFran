@@ -950,28 +950,30 @@ function shopParse(e){ const a=String(e.amount||""); let m=a.match(/^\s*([\d.,½
   if(m) return {n:shopNum(m[1]),u:m[2].trim(),g:shopNum(m[3]),unit:m[4].toLowerCase()};
   m=a.match(/(\d+(?:[.,]\d+)?)\s*(g|ml)\b/i); if(m) return {g:shopNum(m[1]),unit:m[2].toLowerCase()}; return {}; }
 const SHOP_CATS=[["proteina","🥩 Carnes, huevos y pescado"],["lacteo","🧀 Lácteos"],["verdura","🥦 Verduras"],["fruta","🍎 Frutas"],["cereal","🍚 Cereales, legumbres y panificados"],["grasa","🥑 Aceites y frutos secos"],["bebida","🥤 Bebidas"],["dulce","🍫 Dulces"],["","🛒 Otros"]];
-function shopBuild(){ const map=new Map(); const used=[]; for(let i=1;i<=21&&used.length<7;i++){ const ds=addDays(todayStr(),-i); const d=days[ds]; if(d&&(d.entries||[]).length) used.push(ds); }
+const SHOP_PER=[[7,"1 semana"],[14,"2 semanas"],[30,"1 mes"]];
+function shopBuild(period){ period=period||7; const map=new Map(); const used=[]; for(let i=1;i<=28&&used.length<14;i++){ const ds=addDays(todayStr(),-i); const d=days[ds]; if(d&&(d.entries||[]).length) used.push(ds); }
   for(const ds of used) for(const e of days[ds].entries){ if(/^agua\b/i.test(e.name)) continue; const k=norm(e.name); const p=shopParse(e);
     const x=map.get(k)||{name:e.name,cat:e.cat||"",times:0,g:0,unit:p.unit||"g",n:0,u:"",nOk:true};
     x.times++; if(p.g) x.g+=p.g; if(p.n&&p.u){ if(!x.u) x.u=p.u; if(norm(x.u).slice(0,4)===norm(p.u).slice(0,4)) x.n+=p.n; else x.nOk=false; } else x.nOk=false; map.set(k,x); }
-  const sc=used.length?7/used.length:1; return {days:used.length,items:[...map.values()].map(x=>({...x,g:x.g*sc,n:x.n*sc,times:x.times*sc}))}; }
+  const sc=used.length?period/used.length:1; return {days:used.length,items:[...map.values()].map(x=>({...x,g:x.g*sc,n:x.n*sc,times:x.times*sc}))}; }
 function shopQty(x){ const kg=x.unit==="ml"?(x.g>=1000?`${kgTxt(x.g/1000)} l`:`${fmt(Math.ceil(x.g/50)*50)} ml`):(x.g>=1000?`${kgTxt(x.g/1000)} kg`:`${fmt(Math.ceil(x.g/50)*50)} g`);
   const un=x.nOk&&x.n>=1?`${Math.ceil(x.n)} ${Math.ceil(x.n)===1?x.u.replace(/s$/,""):(/s$/.test(x.u)?x.u:/ón$/.test(x.u)?x.u.replace(/ón$/,"ones"):x.u+(/[aeiouáéó]$/i.test(x.u)?"s":"es"))}`:"";
   return [un,x.g?"≈ "+kg:""].filter(Boolean).join(" · ")||`${Math.round(x.times)} ${Math.round(x.times)===1?"vez":"veces"}`; }
-function openShop(){ const wk=mondayOf(todayStr()); if(!profile.shop||profile.shop.wk!==wk) profile.shop={wk,done:{},extra:(profile.shop&&profile.shop.extra)||[]};
-  const S=profile.shop; const B=shopBuild(); const items=B.items.sort((a,b)=>a.name.localeCompare(b.name,"es"));
+function openShop(){ const t=todayStr(), P=profile.shop; if(!P||t>=addDays(P.since||P.wk||t,+P.per||7)) profile.shop={since:t,done:{},extra:(P&&P.extra)||[],per:(P&&P.per)||7};
+  const S=profile.shop; const per=+S.per||7; const perL=(SHOP_PER.find(x=>x[0]===per)||SHOP_PER[0])[1]; const B=shopBuild(per); const items=B.items.sort((a,b)=>a.name.localeCompare(b.name,"es"));
   const row=(key,label,qty)=>`<label class="fitem" style="cursor:pointer${S.done[key]?";opacity:.5":""}"><input type="checkbox" data-shk="${esc(key)}" ${S.done[key]?"checked":""} style="width:20px;height:20px;flex:none"><div class="info"><div class="name"${S.done[key]?' style="text-decoration:line-through"':""}>${esc(label)}</div>${qty?`<div class="meta num">${esc(qty)}</div>`:""}</div></label>`;
   const groups=SHOP_CATS.map(([c,l])=>{ const L=items.filter(x=>(SHOP_CATS.some(y=>y[0]===x.cat)?x.cat:"")===c); return L.length?`<div class="section-label">${l}</div>${L.map(x=>row(norm(x.name),x.name,shopQty(x))).join("")}`:""; }).join("");
-  openSheet("🛒 Lista de compras",`${B.days?`<p class="muted" style="margin:0 0 6px">Para <b>7 días</b>, según lo que comiste en tus últimos <b>${B.days} ${B.days===1?"día cargado":"días cargados"}</b>. Las cantidades son de la comida lista: en crudo la carne pesa ~25% más; el arroz y los fideos secos, ~⅓ de lo cocido.</p>${B.days<4?`<p class="muted" style="margin:0 0 6px;font-size:12.5px">Con pocos días cargados es una estimación gruesa: mientras más cargues, más exacta.</p>`:""}${groups}`:`<p class="muted">Todavía no cargaste comidas. Cuando cargues algunos días, armo la lista sola con lo que comés.</p>`}
+  openSheet("🛒 Lista de compras",`<div class="section-label" style="margin-top:0">¿Para cuánto tiempo comprás?</div><div class="chips" id="shPer">${SHOP_PER.map(([d,l])=>`<button class="chip${per===d?" on":""}" data-d="${d}">${l}</button>`).join("")}</div>${B.days?`<p class="muted" style="margin:8px 0 6px">Para <b>${perL}</b> (${per} días), según lo que comiste en tus últimos <b>${B.days} ${B.days===1?"día cargado":"días cargados"}</b>. Las cantidades son de la comida lista: en crudo la carne pesa ~25% más; el arroz y los fideos secos, ~⅓ de lo cocido.</p>${B.days<4?`<p class="muted" style="margin:0 0 6px;font-size:12.5px">Con pocos días cargados es una estimación gruesa: mientras más cargues, más exacta.</p>`:""}${groups}`:`<p class="muted">Todavía no cargaste comidas. Cuando cargues algunos días, armo la lista sola con lo que comés.</p>`}
     <div class="section-label">Otras cosas</div>${S.extra.map((x,i)=>row("x:"+x,x,"")).join("")}
     <form class="new-row" id="shAddF" style="margin-top:6px"><input class="input" id="shAdd" placeholder="Agregar: café, detergente…" maxlength="40"><button class="btn" type="submit" style="flex:0 0 auto;width:auto;padding:0 16px">+</button></form>
-    <div class="mini-btns"><button class="btn" id="shCopy">Copiar lista</button><button class="btn ghost" id="shClear">Destildar todo</button></div>`);
+    <div class="mini-btns"><button class="btn" id="shCopy">Copiar lista</button><button class="btn ghost" id="shClear">Empezar compra nueva</button></div>`);
   const sh=$("sheet"); sh.querySelectorAll("[data-shk]").forEach(c=>c.onchange=()=>{ const k=c.dataset.shk; if(c.checked) S.done[k]=1; else delete S.done[k]; persistProfile(); const it=c.closest(".fitem"); it.style.opacity=c.checked?".5":""; it.querySelector(".name").style.textDecoration=c.checked?"line-through":""; });
   $("shAddF").onsubmit=e=>{ e.preventDefault(); const v=$("shAdd").value.trim(); if(!v) return; S.extra.push(v.slice(0,40)); persistProfile(); openShop(); };
-  $("shClear").onclick=()=>{ S.done={}; persistProfile(); openShop(); };
+  $("shPer").onclick=e=>{ const c=e.target.closest("[data-d]"); if(!c) return; S.per=+c.dataset.d; persistProfile(); openShop(); };
+  $("shClear").onclick=()=>{ S.done={}; S.since=todayStr(); persistProfile(); openShop(); };
   $("shCopy").onclick=()=>{ const lines=SHOP_CATS.map(([c,l])=>{ const L=items.filter(x=>(SHOP_CATS.some(y=>y[0]===x.cat)?x.cat:"")===c&&!S.done[norm(x.name)]); return L.length?`*${l}*\n`+L.map(x=>`• ${x.name}: ${shopQty(x)}`).join("\n"):""; }).filter(Boolean);
     const ex=S.extra.filter(x=>!S.done["x:"+x]); if(ex.length) lines.push("*Otras cosas*\n"+ex.map(x=>"• "+x).join("\n"));
-    const txt="🛒 Lista de compras\n\n"+lines.join("\n\n"); navigator.clipboard.writeText(txt).then(()=>toast("Lista copiada: pegala en WhatsApp o en Notas"),()=>toast("No pude copiar")); }; }
+    const txt=`🛒 Lista de compras (${perL})\n\n`+lines.join("\n\n"); navigator.clipboard.writeText(txt).then(()=>toast("Lista copiada: pegala en WhatsApp o en Notas"),()=>toast("No pude copiar")); }; }
 
 /* ---------- Resumen semanal ---------- */
 function weekStats(m){ let logged=0,k=0,p=0,inTope=0,stN=0,st=0,tr=0; for(let i=0;i<7;i++){ const ds=addDays(m,i); const t=totals(ds); const d=days[ds];
