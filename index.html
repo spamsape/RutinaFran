@@ -284,6 +284,9 @@
   .prlist{margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.6}
   .daychips{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0 0}
   .daychips .chip{padding:6px 10px;min-width:36px}
+  .finbal .stat{padding:9px 8px!important;min-width:0}
+  .finbal .stat span{font-size:12px}
+  .finbal .stat b{font-size:clamp(12px,3.7vw,18px)!important;white-space:nowrap;display:block;letter-spacing:-.3px}
   .fastbox{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--soft,#f3f6f4);font-size:13.5px;line-height:1.45}
   .fastbox .bar{margin-top:7px}
   .fastbox .fb-links{margin-top:6px;display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px}
@@ -2425,7 +2428,7 @@ function renderFinanzas(){
   const cats=Object.entries(c.byCat).filter(([,v])=>v>0).sort((x,y)=>y[1]-x[1]);
   const d=c.total-p.total;
   $("finSummary").innerHTML=`<div class="sumhead" style="margin-top:0"><button class="arrow" data-finm="-1" aria-label="Mes anterior">‹</button><span class="lbl">${m===t.slice(0,7)?"Este mes · ":""}${monthLabel(m)}</span><button class="arrow" data-finm="1" aria-label="Mes siguiente" ${m>=t.slice(0,7)?"disabled":""}>›</button></div>
-    ${c.inc?`<div class="stats" style="margin:10px 0 6px;grid-template-columns:1fr 1fr 1fr;gap:8px">
+    ${c.inc?`<div class="stats finbal" style="margin:10px 0 6px;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">
       <div class="stat" style="box-shadow:none;background:#eef6f0;padding:10px"><span style="margin:0 0 2px">Ingresos</span><b class="num" style="font-size:18px">${money(c.inc)}</b></div>
       <div class="stat" style="box-shadow:none;background:#fbeee7;padding:10px"><span style="margin:0 0 2px">Gastos</span><b class="num" style="font-size:18px">${money(c.total)}</b></div>
       <div class="stat" style="box-shadow:none;background:#f8f6f0;padding:10px"><span style="margin:0 0 2px">${c.bal>=0?"Te quedó":"Faltó"}</span><b class="num" style="font-size:18px;color:${c.bal>=0?"var(--green-ink)":"var(--warn)"}">${money(Math.abs(c.bal))}</b></div></div>
@@ -2743,18 +2746,22 @@ const AI_DAILY=15;
 function aiUsedToday(){ try{ const o=JSON.parse(localStorage.getItem("cc-aiuse")||"{}"); return o.d===todayStr()?+o.n||0:0; }catch(e){ return 0; } }
 function aiCount(){ try{ localStorage.setItem("cc-aiuse",JSON.stringify({d:todayStr(),n:aiUsedToday()+1})); }catch(e){} }
 let gemMods=null;
+// Google retira modelos viejos: se prueba en orden y se recuerda el que funcionó
+const GEM_MODELS=["gemini-3.5-flash-lite","gemini-flash-lite-latest","gemini-3.5-flash"];
+let gemIdx=0; try{ gemIdx=Math.min(GEM_MODELS.length-1,+localStorage.getItem("cc-gem")||0); }catch(e){}
 async function gemModel(json){
   const V="12.5.0"; if(!gemMods){ try{ gemMods=await Promise.all([import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),import(`https://www.gstatic.com/firebasejs/${V}/firebase-ai.js`),RECAPTCHA_SITE_KEY?import(`https://www.gstatic.com/firebasejs/${V}/firebase-app-check.js`):null]); }catch(e){ throw {code:"load"}; } }
   const [A,AI,AC]=gemMods; let app=A.getApps().find(x=>x.name==="ai");
   if(!app){ app=A.initializeApp(FIREBASE_CONFIG,"ai"); if(AC&&RECAPTCHA_SITE_KEY){ try{ AC.initializeAppCheck(app,{provider:new AC.ReCaptchaV3Provider(RECAPTCHA_SITE_KEY),isTokenAutoRefreshEnabled:true}); }catch(e){} } }
-  return AI.getGenerativeModel(AI.getAI(app,{backend:new AI.GoogleAIBackend()}),{model:"gemini-2.5-flash",generationConfig:json?{responseMimeType:"application/json"}:{}}); }
+  return AI.getGenerativeModel(AI.getAI(app,{backend:new AI.GoogleAIBackend()}),{model:GEM_MODELS[gemIdx],generationConfig:json?{responseMimeType:"application/json"}:{}}); }
 async function gemRun(prompt,images,json){
   if(aiUsedToday()>=AI_DAILY) throw {code:"user_quota"};
-  const model=await gemModel(json); const parts=[prompt];
+  await gemModel(json); const parts=[prompt];
   for(const img of images||[]){ const b64=await new Promise((res,rej)=>{const fr=new FileReader(); fr.onload=()=>res(String(fr.result).split(",")[1]); fr.onerror=rej; fr.readAsDataURL(img);}); parts.push({inlineData:{data:b64,mimeType:img.type||"image/jpeg"}}); }
   aiCount();
-  try{ const r=await model.generateContent(parts); return r.response.text(); }
-  catch(e){ const s2=String(e&&e.message||e); try{console.warn("IA Gemini:",e);}catch(x){} throw {detail:s2.replace(/\s+/g," ").slice(0,160),code:/quota|429|RESOURCE_EXHAUSTED/i.test(s2)?"quota":/api-not-enabled|PERMISSION|not been used|firebasevertexai|firebaseml|AI Logic|403|app-check|appCheck|401/i.test(s2)?"off":"fail"}; } }
+  for(;;){ try{ const m=await gemModel(json); const r=await m.generateContent(parts); return r.response.text(); }
+  catch(e){ const s2=String(e&&e.message||e);
+    if(/\b404\b|no longer available|not found for API|is not found/i.test(s2)&&gemIdx<GEM_MODELS.length-1){ gemIdx++; try{localStorage.setItem("cc-gem",String(gemIdx));}catch(x){} continue; } try{console.warn("IA Gemini:",e);}catch(x){} throw {detail:s2.replace(/\s+/g," ").slice(0,160),code:/quota|429|RESOURCE_EXHAUSTED/i.test(s2)?"quota":/api-not-enabled|PERMISSION_DENIED|has not been used|\[403|\[401|app-check\/|appCheck/i.test(s2)?"off":"fail"}; } } }
 function gemErrText(e,fallback){ const c=e&&e.code;
   return c==="user_quota"?`Llegaste al límite de ${AI_DAILY} usos de IA por hoy (es para no pasarnos del cupo gratis). Mañana se renueva.`:c==="quota"?"Se usó el cupo gratis de la IA por hoy. Probá mañana.":c==="off"?`La IA todavía no está activada en Firebase (AI Logic). Mientras, hacelo a mano. [Detalle técnico: ${e.detail||"?"}]`:c==="load"?"No pude cargar la IA (¿sin internet?).":fallback+(e&&e.detail?` [Detalle técnico: ${e.detail}]`:""); }
 function geminiSample(){ const fn=async(prompt,opts)=>({text:await gemRun(prompt,(opts&&opts.images)||[],false)});
