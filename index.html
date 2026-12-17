@@ -3503,14 +3503,18 @@ const BOOK_LIST=[["creami","🍨 Ninja Creami"],["keto","🥑 Keto"],["sinharina
 const BOOK_INFO={keto:"Bajo en carbohidratos (menos de ~15 g por plato): carnes, huevos, quesos, palta, verduras. Nada de harinas, azúcar, arroz ni papa.",sinharinas:"Sin pan, pastas ni empanados. Sí arroz, papa, batata, avena y frutas.",normal:"Todo: comidas de todos los días, con o sin harinas."};
 function curDiet(){ return dietStyle||(/sin harina/i.test((routine&&routine.rules)||"")?"sinharinas":"normal"); }
 function crAll(){ return [...CREAMI.map(r=>({...r,book:"creami",meal:"postre"})),...BOOKS,...crAI]; }
+function eatChips(r){ const pote=r.book==="creami"||r.pint;
+  const opts=pote?[[0.25,"¼ pote"],[1/3,"⅓ pote"],[0.5,"½ pote"],[0.75,"¾ pote"],[1,"Pote entero"]].map(([fr,l])=>[fr*(r.portions||1),l])
+    :[[0.5,"½ porción"],[1,"1 porción"],[1.5,"1½ porciones"],[2,"2 porciones"]];
+  return `<div class="section-label" style="margin:10px 0 6px">🍽️ Comí…</div><div class="chips">${opts.map(([k,l])=>`<button class="chip" data-creat="${r.id}" data-k="${k}" data-l="${esc(l)}">${l} · ${fmt(r.kcal*k)} kcal</button>`).join("")}</div>`; }
 function renderCreami(){ if(!$("crList")) return;
   $("crBook").innerHTML=BOOK_LIST.map(([k,l])=>`<button class="chip${crBook===k?" on":""}" data-crbook="${k}">${l}</button>`).join("");
-  const card=r=>`<details class="idea" style="padding:10px 12px"><summary style="cursor:pointer;list-style:none"><b style="font-size:15px">${esc(r.name)}</b><div style="margin-top:4px"><span class="tag num">${fmt(r.kcal)} kcal/porción</span><span class="tag num">P ${r0(r.p)} g</span><span class="tag num">C ${r0(r.c)} · G ${r0(r.f)}</span>${r.pint&&r.portions>1?`<span class="tag num">pote: ${fmt(r.pint)} kcal</span>`:r.portions>1?`<span class="tag num">rinde ${r.portions}</span>`:""}</div></summary>
+  const card=r=>`<details class="idea" style="padding:10px 12px"><summary style="cursor:pointer;list-style:none"><b style="font-size:15px">${esc(r.name)}</b><div style="margin-top:4px"><span class="tag num">${fmt(r.kcal)} kcal${r.pint?(r.portions>1?" (⅓ pote)":" el pote"):"/porción"}</span><span class="tag num">P ${r0(r.p)} g</span><span class="tag num">C ${r0(r.c)} · G ${r0(r.f)}</span>${r.pint&&r.portions>1?`<span class="tag num">pote: ${fmt(r.pint)} kcal</span>`:r.portions>1?`<span class="tag num">rinde ${r.portions}</span>`:""}</div></summary>
       <ul>${r.ingredients.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><ol>${r.steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>
-      <div class="mini-btns"><button class="btn ghost" data-crsave="${r.id}"${recipes.some(x=>x.name===r.name)?" disabled":""}>${recipes.some(x=>x.name===r.name)?"★ Guardada":"☆ Guardar receta"}</button><button class="btn" data-creat="${r.id}">Comer 1 porción</button></div></details>`;
+      <div class="mini-btns"><button class="btn ghost" data-crsave="${r.id}"${recipes.some(x=>x.name===r.name)?" disabled":""}>${recipes.some(x=>x.name===r.name)?"★ Guardada":"☆ Guardar receta"}</button></div>${eatChips(r)}</details>`;
   if(crBook==="creami"){
     $("crKind").innerHTML=[["fit","💪 Fit y proteicos"],["clasico","😋 Clásicos de heladería"]].map(([k,l])=>`<button class="chip${crKind===k?" on":""}" data-crkind="${k}">${l}</button>`).join("");
-    $("crList").innerHTML=(crKind==="clasico"?`<p class="muted" style="margin:6px 0 8px;font-size:12.5px">Son de heladería de verdad (con crema y azúcar): el pote rinde 3 porciones. Ideales para un gusto planificado.</p>`:`<p class="muted" style="margin:6px 0 8px;font-size:12.5px">1 pote (≈470 ml, como un cuarto de helado) = 1 porción, con ~40 g de proteína y 300–450 kcal. Programa LITE ICE CREAM.</p>`)+CREAMI.filter(r=>r.kind===crKind).map(card).join("");
+    $("crList").innerHTML=(crKind==="clasico"?`<p class="muted" style="margin:6px 0 8px;font-size:12.5px">Son de heladería de verdad (con crema y azúcar). Las calorías que ves son de <b>⅓ de pote</b>; al cargarlo elegís cuánto comiste.</p>`:`<p class="muted" style="margin:6px 0 8px;font-size:12.5px">Las calorías son del <b>pote entero</b> (≈470 ml, como un cuarto de helado), con ~40 g de proteína. Al cargarlo elegís si comiste ¼, ½ o el pote entero. Programa LITE ICE CREAM.</p>`)+CREAMI.filter(r=>r.kind===crKind).map(card).join("");
     return; }
   const ch=(arr,cur,attr)=>arr.map(([k,l])=>`<button class="chip${cur===k?" on":""}" data-${attr}="${k}">${l}</button>`).join("");
   const LEANG=`<details class="movebox" style="flex-basis:100%;margin:2px 0 8px" open><summary style="cursor:pointer;font-weight:700">🥗 Carnes magras: cuáles elegir para bajar de peso</summary>
@@ -3583,9 +3587,9 @@ Respondé SOLO JSON válido:
   }catch(e){ $("ideaErr").hidden=false; $("ideaErr").textContent=aiErrText(e); }
   finally{ ideaLoading=false; renderRecetas(); }
 }
-function eatRecipe(r,meal,portions){
+function eatRecipe(r,meal,portions,label){
   const k=portions||1;
-  addEntries(meal,[{name:r.name,amount:`${k===1?"1 porción":k+" porciones"}`,kcal:r.kcal*k,p:r.p*k,c:r.c*k,f:r.f*k}]);
+  addEntries(meal,[{name:r.name,amount:label||`${k===1?"1 porción":k+" porciones"}`,kcal:r.kcal*k,p:r.p*k,c:r.c*k,f:r.f*k}]);
   toast(`Agregaste ${r.name} a ${mealLabel(meal).toLowerCase()}`);
 }
 function openRecipe(id){
@@ -4013,7 +4017,7 @@ document.addEventListener("click",e=>{
   if(e.target.closest("[data-craigo]")){runCrAI();return;}
   if(e.target.closest("[data-crmore]")){crShow+=15;renderCreami();return;}
   const cs=e.target.closest("[data-crsave]"); if(cs){const r=crAll().find(x=>x.id===cs.dataset.crsave);if(r&&!recipes.some(x=>x.name===r.name)){recipes.unshift({...normRecipe(r,"creami")});persistRecipes();renderRecetas();toast("Receta guardada en Mis recetas");}return;}
-  const ce=e.target.closest("[data-creat]"); if(ce){const r=crAll().find(x=>x.id===ce.dataset.creat);if(r){current=todayStr();eatRecipe(r,r.meal==="snack"?guessMeal():r.meal,1);}return;}
+  const ce=e.target.closest("[data-creat]"); if(ce){const r=crAll().find(x=>x.id===ce.dataset.creat);if(r){current=todayStr();eatRecipe(r,r.meal==="snack"?guessMeal():r.meal,+ce.dataset.k||1,ce.dataset.l);}return;}
   const si=e.target.closest("[data-saveidea]"); if(si){const r=ideas[+si.dataset.saveidea];if(r&&!recipes.some(x=>x.name===r.name)){recipes.unshift({...clone(r),id:uid()});persistRecipes();renderRecetas();toast("Receta guardada");}return;}
   const ei=e.target.closest("[data-eatidea]"); if(ei){const r=ideas[+ei.dataset.eatidea];if(r){current=todayStr();eatRecipe(r,ideaMeal,1);}return;}
   const orc=e.target.closest("[data-openrec]"); if(orc){openRecipe(orc.dataset.openrec);return;}
