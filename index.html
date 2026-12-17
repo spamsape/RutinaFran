@@ -284,6 +284,13 @@
   .prlist{margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.6}
   .daychips{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0 0}
   .daychips .chip{padding:6px 10px;min-width:36px}
+  .caltools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
+  .caltools button{background:#fff;border:1px solid var(--line,#e6e2d6);border-radius:14px;padding:10px 6px;font-weight:600;font-size:13px;line-height:1.2;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:4px;min-height:66px;justify-content:center}
+  .caltools button span{font-size:20px}
+  .caltools button:active{background:var(--green-2)}
+  .meal-mini{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;margin-bottom:12px}
+  .meal-mini b{font-size:15px}.meal-mini small{color:var(--muted);font-size:12.5px}
+  .evnote{display:block;margin-top:8px;padding:8px 10px;border-radius:10px;background:#fbf3e8;font-size:13px;line-height:1.4;color:var(--ink)}
   .finbal .stat{padding:9px 8px!important;min-width:0}
   .finbal .stat span{font-size:12px}
   .finbal .stat b{font-size:clamp(12px,3.7vw,18px)!important;white-space:nowrap;display:block;letter-spacing:-.3px}
@@ -423,8 +430,7 @@
     <section class="card" id="burnCard"></section>
     <section class="card tip" id="tips" hidden></section>
     <section class="card" id="balance" hidden></section>
-    <button class="add-btn" data-goto="recetas" style="margin:0 0 8px;background:#fff">📖 Recetas, ideas y mi rutina de alimentos</button>
-    <div class="mini-btns" style="margin:0 0 12px"><button class="btn ghost" data-event="1">🍖 Tengo un asado / salida</button><button class="btn ghost" data-shop="1">🛒 Lista de compras</button></div>
+    <div class="caltools"><button data-goto="recetas"><span>📖</span>Recetas e ideas</button><button data-event="1"><span>🍖</span>Asado o salida</button><button data-shop="1"><span>🛒</span>Lista de compras</button></div>
     <div id="meals"></div>
     <section class="card">
       <div class="card-head" style="margin-bottom:10px"><h2>Agua</h2><span class="num" id="waterTxt"></span></div>
@@ -1472,6 +1478,8 @@ function renderHoy(){
   const upcoming=T.daily.filter(x=>x.date&&!x.removed&&x.date>current).sort((a,b)=>a.date<b.date?-1:1);
   if(others.length) html+=`<div class="later">Otros días: ${others.map(x=>`<b style="color:var(--ink);font-weight:600">${esc(x.name)}</b> (${esc(daysLabel(x.days))}) <button class="link" data-editdaily="${x.id}" style="font-size:12.5px">editar</button>`).join(" · ")}</div>`;
   if(upcoming.length) html+=`<div class="later">📅 Próximas: ${upcoming.slice(0,6).map(x=>`<b style="color:var(--ink);font-weight:600">${esc(x.name)}</b> (${esc(clean(fDay.format(fromStr(x.date))))}${x.time?" · "+esc(x.time):""}) <button class="link" data-remind="${x.id}" style="font-size:12.5px">🔔</button> <button class="link" data-editdaily="${x.id}" style="font-size:12.5px">editar</button>`).join(" · ")}${upcoming.length>6?` · y ${upcoming.length-6} más`:""}</div>`;
+  { const wm=mondayOf(current), wts=weeklyOn(wm).filter(x=>!x.removed), wc=(weeks[wm]&&weeks[wm].counts)||{};
+    if(wts.length) html+=`<div class="later">🔁 Semanales: ${wts.map(x=>`<b style="color:var(--ink);font-weight:600">${esc(x.name)}</b> ${wc[x.id]||0}/${x.target} <button class="link" data-wplus="${x.id}" style="font-size:12.5px">+1</button> <button class="link" data-rmweekly="${x.id}" style="font-size:12.5px;color:var(--warn)">quitar</button>`).join(" · ")}</div>`; }
   $("dailyList").innerHTML=`<div>${html}</div>`;
   $("newDailyDays").innerHTML=`<button type="button" class="chip${!newDays.length&&!newDateMode?" on":""}" data-nd="all">Todos los días</button>`+WD.map(([n,l,full])=>`<button type="button" class="chip${!newDateMode&&newDays.includes(n)?" on":""}" data-nd="${n}" title="${full}">${l}</button>`).join("")+`<button type="button" class="chip${newDateMode?" on":""}" data-nd="date">📅 Una fecha</button>`;
   $("newDateWrap").hidden=!newDateMode; if(newDateMode&&!$("newDailyDate").value) $("newDailyDate").value=current>todayStr()?current:addDays(todayStr(),1);
@@ -1510,7 +1518,7 @@ function renderSummary(){
   $("kcalGoal").textContent="tope "+fmt(goal)+" kcal";
   const rem=goal-t.kcal; const el=$("remain");
   el.className="remain"+(rem<0?" over":"");
-  el.innerHTML=(rem>=0?`Margen hasta el tope: <b class="num">${fmt(rem)} kcal</b>`:`Te pasaste <b class="num">${fmt(-rem)} kcal</b> del tope`)+(()=>{const ev=evOf(current);if(!ev)return "";const other=((days[current]||{}).entries||[]).filter(e=>e.meal!==ev.meal).reduce((a,e)=>a+(+e.kcal||0),0);const left=goal-ev.kcal-other;return `<br><span style="font-size:13px">🍖 Reservaste ${fmt(ev.kcal)} kcal para ${esc(ev.name.toLowerCase())}: ${left>0?`para el resto del día te quedan <b>${fmt(left)}</b>`:"ya usaste lo del resto del día; el resto va para el evento"}.</span>`;})();
+  el.innerHTML=(rem>=0?`Margen hasta el tope: <b class="num">${fmt(rem)} kcal</b>`:`Te pasaste <b class="num">${fmt(-rem)} kcal</b> del tope`)+(()=>{const ev=evOf(current);if(!ev)return "";const other=((days[current]||{}).entries||[]).filter(e=>e.meal!==ev.meal).reduce((a,e)=>a+(+e.kcal||0),0);const left=goal-ev.kcal-other;return `<span class="evnote">🍖 <b>${esc(ev.name)}</b>: reservaste ${fmt(ev.kcal)} kcal. ${left>=0?`Para el resto del día te quedan <b>${fmt(left)} kcal</b>.`:`En las otras comidas ya te pasaste <b>${fmt(-left)} kcal</b> de lo previsto: en el ${esc(ev.name.toLowerCase())} andá más liviano.`}</span>`;})();
   const M=[["Proteína",t.p,profile.protein,"var(--prot)"],["Carbohidratos",t.c,profile.carbs,"var(--carb)"],["Grasas",t.f,profile.fat,"var(--fat)"]];
   $("macros").innerHTML=M.map(([n,v,g,c])=>`<div class="macro"><div class="macro-head"><span><i class="dot" style="background:${c}"></i>${n}</span><span class="num">${r0(v)} / ${r0(g)} g</span></div><div class="bar"><i style="width:${Math.min(100,g?v/g*100:0)}%;background:${c}"></i></div></div>`).join("");
 }
@@ -1550,7 +1558,8 @@ function renderMeals(){
   $("meals").innerHTML=shown.map(([k,label])=>{
     const items=(d.entries||[]).filter(e=>e.meal===k);
     const kc=items.reduce((a,e)=>a+(+e.kcal||0),0);
-    const fm=fastMeals(), ev=evOf(current), mt=mealTarget(k,current); const nt=(x)=>`<p class="muted num" style="margin:-4px 0 8px;font-size:12.5px">${x}</p>`;
+    const fm=fastMeals(), ev=evOf(current), mt=mealTarget(k,current);
+    if(fm&&!fm.includes(k)&&!items.length&&!(ev&&ev.meal===k)) return `<section class="card meal-mini"><div><b>${label}</b><br><small>⏱️ Fuera de tu ventana de ayuno</small></div><button class="link" data-add="${k}" style="font-size:13px;white-space:nowrap">+ Agregar</button></section>`; const nt=(x)=>`<p class="muted num" style="margin:-4px 0 8px;font-size:12.5px">${x}</p>`;
     const fnote=ev&&k===ev.meal?nt(`🍖 Reservado para ${esc(ev.name.toLowerCase())}: ≈ ${fmt(ev.kcal)} kcal <button class="link" data-event="1" style="font-size:12.5px">cambiar</button>`)
       :fm&&!fm.includes(k)?nt("⏱️ Fuera de tu ventana de ayuno"):ev?nt(`Sugerido hoy: ≈ ${fmt(mt)} kcal · liviano por ${esc(ev.name.toLowerCase())}: proteína y verdura`):fm?nt(`⏱️ Sugerido en tu ventana: ≈ ${fmt(mt)} kcal`):"";
     return `<section class="card meal"><div class="card-head"><h2>${label}</h2><span class="num">${items.length?fmt(kc)+" kcal":""}</span></div>${fnote}
