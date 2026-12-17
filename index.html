@@ -290,6 +290,10 @@
   .prlist{margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.6}
   .daychips{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0 0}
   .daychips .chip{padding:6px 10px;min-width:36px}
+  .crwrap summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .crwrap summary::-webkit-details-marker{display:none}
+  .crwrap .crtog::after{content:"Abrir ▾";font-size:13px;font-weight:700;color:var(--green-ink);white-space:nowrap}
+  .crwrap details[open] .crtog::after{content:"Cerrar ▴"}
   .caltools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
   .caltools button{background:#fff;border:1px solid var(--line,#e6e2d6);border-radius:14px;padding:10px 6px;font-weight:600;font-size:13px;line-height:1.2;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:4px;min-height:66px;justify-content:center}
   .caltools button span{font-size:20px}
@@ -491,16 +495,18 @@
       <div id="ideaOut"></div>
     </section>
     <section class="card">
-      <h2>📚 Recetarios</h2>
-      <p class="sub" style="margin-top:4px">Elegí el estilo: helados Ninja Creami, keto, sin harinas o normal. Calorías calculadas con los ingredientes.</p>
-      <div class="chips" id="crBook" style="margin-top:8px"></div>
-      <div class="chips" id="crKind" style="margin-top:4px"></div>
-      <div id="crList"></div>
-    </section>
-    <section class="card">
       <div class="card-head"><h2>Mis recetas</h2><span class="num" id="recCount"></span></div>
       <div id="recList"></div>
       <button class="add-btn" id="newRec" style="margin-top:10px">+ Cargar una receta</button>
+    </section>
+    <section class="card crwrap">
+      <details id="crWrap">
+        <summary><span><b style="font-size:18px">📚 Recetarios</b><span class="sub" style="display:block;margin-top:2px;font-size:13px">Ninja Creami, keto, sin harinas y normal · más de 120 recetas</span></span><span class="crtog"></span></summary>
+        <div class="chips" id="crBook" style="margin-top:10px"></div>
+        <div class="chips" id="crKind" style="margin-top:4px"></div>
+        <div id="crList"></div>
+        <button class="add-btn" data-crclose="1" style="margin-top:10px">▲ Cerrar recetarios</button>
+      </details>
     </section>
   </main>
 
@@ -3508,6 +3514,7 @@ function eatChips(r){ const pote=r.book==="creami"||r.pint;
     :[[0.5,"½ porción"],[1,"1 porción"],[1.5,"1½ porciones"],[2,"2 porciones"]];
   return `<div class="section-label" style="margin:10px 0 6px">🍽️ Comí…</div><div class="chips">${opts.map(([k,l])=>`<button class="chip" data-creat="${r.id}" data-k="${k}" data-l="${esc(l)}">${l} · ${fmt(r.kcal*k)} kcal</button>`).join("")}</div>`; }
 function renderCreami(){ if(!$("crList")) return;
+  const w=$("crWrap"); if(w&&!w.dataset.bound){ w.dataset.bound="1"; try{ w.open=localStorage.getItem("cc-cropen")==="1"; }catch(e){} w.addEventListener("toggle",()=>{ try{localStorage.setItem("cc-cropen",w.open?"1":"0");}catch(e){} }); }
   $("crBook").innerHTML=BOOK_LIST.map(([k,l])=>`<button class="chip${crBook===k?" on":""}" data-crbook="${k}">${l}</button>`).join("");
   const card=r=>`<details class="idea" style="padding:10px 12px"><summary style="cursor:pointer;list-style:none"><b style="font-size:15px">${esc(r.name)}</b><div style="margin-top:4px"><span class="tag num">${fmt(r.kcal)} kcal${r.pint?(r.portions>1?" (⅓ pote)":" el pote"):"/porción"}</span><span class="tag num">P ${r0(r.p)} g</span><span class="tag num">C ${r0(r.c)} · G ${r0(r.f)}</span>${r.pint&&r.portions>1?`<span class="tag num">pote: ${fmt(r.pint)} kcal</span>`:r.portions>1?`<span class="tag num">rinde ${r.portions}</span>`:""}</div></summary>
       <ul>${r.ingredients.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><ol>${r.steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>
@@ -4014,6 +4021,7 @@ document.addEventListener("click",e=>{
   const cel=e.target.closest("[data-crelab]"); if(cel){crElab=cel.dataset.crelab;crShow=15;renderCreami();return;}
   if(e.target.closest("[data-crlean]")){crLean=!crLean;crShow=15;renderCreami();return;}
   if(e.target.closest("[data-leanidea]")){leanIdeas=!leanIdeas;ideas=[];renderRecetas();return;}
+  if(e.target.closest("[data-crclose]")){const w=$("crWrap");if(w){w.open=false;w.scrollIntoView({block:"start",behavior:"smooth"});}return;}
   if(e.target.closest("[data-craigo]")){runCrAI();return;}
   if(e.target.closest("[data-crmore]")){crShow+=15;renderCreami();return;}
   const cs=e.target.closest("[data-crsave]"); if(cs){const r=crAll().find(x=>x.id===cs.dataset.crsave);if(r&&!recipes.some(x=>x.name===r.name)){recipes.unshift({...normRecipe(r,"creami")});persistRecipes();renderRecetas();toast("Receta guardada en Mis recetas");}return;}
