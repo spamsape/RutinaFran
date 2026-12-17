@@ -284,6 +284,13 @@
   .prlist{margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.6}
   .daychips{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0 0}
   .daychips .chip{padding:6px 10px;min-width:36px}
+  .fastbox{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--soft,#f3f6f4);font-size:13.5px;line-height:1.45}
+  .fastbox .bar{margin-top:7px}
+  .fastbox .fb-links{margin-top:6px;display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px}
+  .fguide details{border-top:1px solid var(--line);padding:9px 0}
+  .fguide summary{cursor:pointer;font-weight:600;font-size:14.5px}
+  .fguide ul{margin:8px 0 2px;padding-left:20px;font-size:13.5px;line-height:1.55}
+  .fguide p{font-size:13.5px;line-height:1.55;margin:8px 0 2px}
   .later{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-size:13px;color:var(--muted);line-height:1.6}
   .popt{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:8px;display:flex;gap:10px;align-items:center}
   .popt .pi{flex:1;min-width:0}.popt .pn{font-weight:600;font-size:14.5px;line-height:1.3}.popt .pm{font-size:12.5px;color:var(--muted);margin-top:2px}
@@ -615,6 +622,12 @@ const FOODS = [
   ["Berenjena","verdura",25,1,6,0.2,"1 porción (150 g)",150],
   ["Champiñones","verdura",22,3.1,3.3,0.3,"1 taza (100 g)",100],
   ["Ensalada mixta (sin aceite)","verdura",20,1,4,0.2,"1 plato (200 g)",200],
+  ["Ensalada César sin pollo (con aderezo y croutons)","comida",160,4.5,8,12.5,"1 plato (250 g)",250],
+  ["Ensalada César con pollo (con aderezo y croutons)","comida",150,11,5.5,9.5,"1 plato (300 g)",300],
+  ["Ensalada de rúcula y parmesano (con aceite)","comida",125,5.5,3,10,"1 plato (160 g)",160],
+  ["Ensalada caprese (tomate, mozzarella y albahaca)","comida",140,8.5,3,10.5,"1 plato (250 g)",250],
+  ["Ensalada rusa (con mayonesa)","comida",150,2.5,12,10,"1 porción (200 g)",200],
+  ["Ensalada de papa y huevo (con mayonesa)","comida",140,4,12,8.5,"1 porción (200 g)",200],
   ["Palta","grasa",160,2,8.5,14.7,"½ palta (80 g)",80],
   ["Banana","fruta",89,1.1,23,0.3,"1 mediana (120 g)",120],
   ["Manzana","fruta",52,0.3,14,0.2,"1 mediana (180 g)",180],
@@ -811,6 +824,86 @@ const DEFAULT_WORKOUT = {tpl:TPL_V,days:[
 const EX_SUGG = ["Press banca","Press inclinado con mancuernas","Fondos en paralelas","Aperturas en máquina","Press francés","Extensión de tríceps en polea","Sentadilla","Prensa","Peso muerto rumano","Estocadas","Sillón de cuádriceps","Camilla de isquios","Press militar","Elevaciones laterales","Pájaros","Dominadas","Remo con barra","Jalón al pecho","Remo en polea baja","Remo con mancuerna","Curl de bíceps","Curl martillo","Face pull","Plancha"];
 const DEFAULT_ROUTINE = {foods:["Pollo","Atún","Huevo","Carne roja","Palta","Brócoli","Morrón","Zapallito","Papa","Batata","Arroz","Banana","Frutilla","Manzana","Pera"],rules:"Sin harinas. 3 comidas al día: desayuno, almuerzo y cena. De día prefiero salado; a la noche, algo dulce y liviano. Alta en proteína."};
 const MEAL_SHARE = {desayuno:.27,almuerzo:.35,cena:.30,postre:.08};
+/* ---------- Ayuno intermitente ---------- */
+const FAST_SCHEMES=[["12:12",12,"Para empezar"],["14:10",10,"Intermedio"],["16:8",8,"El más estudiado"],["18:6",6,"Avanzado"],["20:4",4,"Muy avanzado"]];
+function fastCfg(){ const f=profile.fast; return f&&f.on?f:null; }
+function fastWinH(f){ return (FAST_SCHEMES.find(x=>x[0]===f.scheme)||FAST_SCHEMES[2])[1]; }
+function hhmm(d){ return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
+function durTxt(ms){ const m=Math.max(0,Math.round(ms/60000)), h=Math.floor(m/60), r=m%60; return h?`${h} h${r?" "+r+" min":""}`:`${r} min`; }
+// Horario según lo que cargaste: la ventana arranca con tu primera comida y el ayuno se cuenta desde la última
+function fastMealTimes(now){ const out=[]; for(const ds of [addDays(todayStr(),-1),todayStr()]){ const d=days[ds]; if(!d) continue; const ts=(d.entries||[]).map(e=>+e.at||0).filter(t=>t>0&&t<=+now).sort((a,b)=>a-b); if(!ts.length&&!d.fastEnd) continue;
+    const mx=ts.length?ts[ts.length-1]:0; if(d.fastEnd&&+d.fastEnd<=+now&&(+d.fastEndSet||0)>=mx){ const fe=+d.fastEnd; out.push(...ts.filter(t=>t<fe),fe); } else out.push(...ts); }
+  return out.sort((a,b)=>a-b); }
+function fastState(now){ now=now||new Date(); const f=fastCfg(); if(!f) return null; const F=(24-fastWinH(f))*3600e3, W=fastWinH(f)*3600e3;
+  const ts=fastMealTimes(now);
+  if(ts.length){ const last=ts[ts.length-1]; let ws=ts[0]; for(let i=1;i<ts.length;i++) if(ts[i]-ts[i-1]>=Math.min(F*0.75,8*3600e3)) ws=ts[i];
+    if(+now<ws+W&&last<ws+W) return {open:true,auto:true,close:new Date(ws+W),left:ws+W-now,since:now-ws,W,last:new Date(last),first:new Date(ws)};
+    const next=last+F; if(+now<next) return {open:false,auto:true,next:new Date(next),left:next-now,since:now-last,fastLen:F,W,last:new Date(last)};
+    return {open:true,auto:true,ready:true,since:now-last,W,last:new Date(last),next:new Date(next)}; }
+  return fastStateFixed(now); }
+function fastStateFixed(now){ now=now||new Date(); const f=fastCfg(); if(!f) return null; const W=fastWinH(f)*3600e3; const [hh,mm]=String(f.start||"12:00").split(":").map(Number);
+  let o=new Date(now); o.setHours(hh||0,mm||0,0,0); if(o>now) o=new Date(o.getTime()-864e5);
+  const close=new Date(o.getTime()+W);
+  if(now<close) return {open:true,close,left:close-now,since:now-o,W};
+  const next=new Date(o.getTime()+864e5); return {open:false,next,left:next-now,since:now-close,fastLen:next-close,W}; }
+function fastMeals(){ const f=fastCfg(); return f&&Array.isArray(f.meals)&&f.meals.length?f.meals:null; }
+function mealShare(k){ const ms=fastMeals(); if(!ms) return MEAL_SHARE[k]||0; if(!ms.includes(k)) return 0; const tot=ms.reduce((a,m)=>a+(MEAL_SHARE[m]||0),0)||1; return (MEAL_SHARE[k]||0)/tot; }
+function fastBoxHtml(){ const s=fastState(); if(!s) return ""; const f=fastCfg(); const links=`<div class="fb-links"><button class="link" data-fastguide="1">📖 Cómo hacerlo bien</button>${s.auto?`<button class="link" data-fastend="1">✎ Comí a otra hora</button>`:""}<button class="link" data-fastset="1">Ajustes</button></div>`;
+  const lastTxt=s.last?`<p class="muted" style="margin:6px 0 0;font-size:12.5px">Tu última comida cargada: <b>${(s.last.toDateString()===new Date().toDateString()?"hoy":"ayer")} a las ${hhmm(s.last)}</b>. Lo calculo con tu esquema ${esc(f.scheme)} (${24-fastWinH(f)} h de ayuno).</p>`:`<p class="muted" style="margin:6px 0 0;font-size:12.5px">Cuando cargues tus comidas, calculo solo tu próxima ventana. Mientras, uso tu horario fijo.</p>`;
+  if(s.ready) return `<div class="fastbox">🍽️ <b>¡Ya podés comer!</b> Cumpliste tu ayuno a las <b class="num">${hhmm(s.next)}</b> (llevás ${durTxt(s.since)}). Tu ventana de ${fastWinH(f)} h arranca con tu primera comida.${lastTxt}${links}</div>`;
+  if(s.open) return `<div class="fastbox">🍽️ <b>Ventana para comer abierta</b> · cierra a las <b class="num">${hhmm(s.close)}</b>, faltan ${durTxt(s.left)}<div class="bar"><i style="width:${Math.min(100,s.since/s.W*100)}%;background:var(--green)"></i></div>${s.first?`<p class="muted" style="margin:6px 0 0;font-size:12.5px">Arrancó con tu primera comida a las ${hhmm(s.first)}. Después de la última, ayunás ${24-fastWinH(f)} h.</p>`:""}${links}</div>`;
+  const t=totals(todayStr()); const g=+profile.kcal||2000; const low=t.kcal>0&&t.kcal<g*0.6&&s.since<6*3600e3;
+  const dayTxt=s.next.toDateString()===new Date().toDateString()?"hoy":"mañana";
+  return `<div class="fastbox">⏱️ <b>En ayuno hace ${durTxt(s.since)}</b> · abrís tu ventana ${dayTxt} a las <b class="num">${hhmm(s.next)}</b> (faltan ${durTxt(s.left)})<div class="bar"><i style="width:${Math.min(100,s.since/s.fastLen*100)}%;background:var(--prot)"></i></div>${lastTxt}${low?`<p class="muted" style="margin:6px 0 0;font-size:12.5px">⚠️ Hoy comiste ${fmt(t.kcal)} de ${fmt(g)} kcal. El ayuno no es comer mucho menos: si seguís así seguido, podés perder músculo y sentirte mal.</p>`:""}<p class="muted" style="margin:6px 0 0;font-size:12.5px">Mientras tanto: agua, café solo, té, mate amargo. ¿Mareo? Agua con una pizca de sal.</p>${links}</div>`; }
+function openFastEnd(){ const s=fastState(); const base=s&&s.last?s.last:new Date(); const isY=base.toDateString()!==new Date().toDateString();
+  openSheet("✎ ¿A qué hora terminaste de comer?",`<p class="muted" style="margin:0 0 10px">Si cargaste la comida más tarde de lo que la comiste, poné acá a qué hora terminaste y recalculo cuándo abrís tu ventana.</p>
+    <div class="chips" id="feDay"><button class="chip${isY?" on":""}" data-v="y">Ayer</button><button class="chip${!isY?" on":""}" data-v="t">Hoy</button></div>
+    <label class="field" style="margin-top:10px"><span>Hora en que terminaste</span><input class="input num" id="feTime" type="time" value="${hhmm(base)}"></label>
+    <button class="btn" id="feSave">Guardar</button><p class="err" id="feErr" hidden></p>`);
+  let dy=isY?"y":"t"; $("feDay").onclick=e=>{const c=e.target.closest("[data-v]");if(!c)return;dy=c.dataset.v;$("feDay").querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",x===c));};
+  $("feSave").onclick=()=>{ const [h,m]=($("feTime").value||"").split(":").map(Number); if(isNaN(h)){return;} const ds=dy==="y"?addDays(todayStr(),-1):todayStr(); const dt=fromStr(ds); dt.setHours(h,m||0,0,0);
+    if(+dt>Date.now()){ $("feErr").hidden=false; $("feErr").textContent="Esa hora todavía no pasó."; return; }
+    const d=getDay(ds); d.fastEnd=+dt; d.fastEndSet=Date.now(); persistDay(ds); closeSheet(); render(); toast("Listo, recalculé tu ventana"); }; }
+setInterval(()=>{ const el=$("fastBox"); if(el&&fastCfg()&&current===todayStr()) el.innerHTML=fastBoxHtml(); },30000);
+function openFast(){
+  const f=profile.fast||{}; let scheme=f.scheme||"12:12", meals=Array.isArray(f.meals)&&f.meals.length?[...f.meals]:["almuerzo","cena"];
+  openSheet("⏱️ Ayuno intermitente",`
+    <p class="muted" style="margin:0 0 12px">Comés todo lo del día dentro de una <b>ventana de horas</b> y el resto ayunás. Tu tope de calorías <b>no cambia</b>: se reparte en menos comidas.</p>
+    <label class="checkline"><input type="checkbox" id="fOn" ${f.on?"checked":""}> Hago ayuno intermitente</label>
+    <div class="section-label">Esquema (horas de ayuno : horas para comer)</div>
+    <div class="chips" id="fSch">${FAST_SCHEMES.map(([v,,l])=>`<button class="chip${scheme===v?" on":""}" data-v="${v}">${v} <small style="opacity:.7">${l}</small></button>`).join("")}</div>
+    <p class="muted" id="fSchTip" style="margin:6px 0 0;font-size:12.5px"></p>
+    <p class="muted" style="margin:10px 0 0;font-size:13px">🤖 <b>Se calcula solo</b>: tu ventana arranca con la primera comida que cargás y, después de la última, cuenta las horas de ayuno para decirte cuándo podés volver a comer.</p>
+    <label class="field" style="margin-top:10px"><span>Horario de referencia (se usa si no cargaste comidas): primera comida a las</span><input class="input num" id="fStart" type="time" value="${esc(f.start||"12:00")}"></label>
+    <p class="muted" id="fWin" style="margin:-2px 0 8px;font-size:13px"></p>
+    <div class="section-label">¿Qué comidas hacés en tu ventana?</div>
+    <div class="chips" id="fMeals">${MEALS.map(([k,l])=>`<button class="chip${meals.includes(k)?" on":""}" data-v="${k}">${l}</button>`).join("")}</div>
+    <p class="muted" id="fSplit" style="margin:6px 0 0;font-size:13px"></p>
+    <button class="btn" id="fSave" style="margin-top:14px">Guardar</button>
+    <div class="section-label" style="margin-top:20px">📖 Cómo hacerlo de forma saludable</div>
+    ${FAST_GUIDE()}`);
+  const upd=()=>{ const h=(FAST_SCHEMES.find(x=>x[0]===scheme)||[0,8])[1]; const st=$("fStart").value||"12:00"; const [a,b]=st.split(":").map(Number); const end=new Date(2000,0,1,a,b); end.setHours(end.getHours()+h);
+    $("fWin").innerHTML=`Comés de <b>${st}</b> a <b>${hhmm(end)}</b> y ayunás hasta el otro día a las ${st}.`;
+    $("fSchTip").textContent=scheme==="12:12"||scheme==="14:10"?"Buen punto de partida. Cuando te sientas cómodo, sumá 30–60 min de ayuno por semana.":scheme==="16:8"?"Si nunca ayunaste, arrancá con 12:12 o 14:10 y subí de a poco.":"Esquema exigente: solo si ya hacés 16:8 cómodo. Cuidá llegar a tu proteína en tan pocas horas.";
+    const g=+profile.kcal||2000, tot=meals.reduce((s2,m)=>s2+(MEAL_SHARE[m]||0),0)||1;
+    $("fSplit").innerHTML=meals.length?"Reparto sugerido de tu tope: "+meals.map(m=>`${MEALS.find(x=>x[0]===m)[1]} ≈ <b class="num">${fmt(Math.round(g*(MEAL_SHARE[m]||0)/tot/10)*10)}</b> kcal`).join(" · "):"Elegí al menos una comida."; };
+  upd(); $("fStart").oninput=upd;
+  $("fSch").onclick=e=>{const c=e.target.closest("[data-v]");if(!c)return;scheme=c.dataset.v;$("fSch").querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",x===c));upd();};
+  $("fMeals").onclick=e=>{const c=e.target.closest("[data-v]");if(!c)return;const k=c.dataset.v;meals=meals.includes(k)?meals.filter(x=>x!==k):[...meals,k];meals=MEALS.map(x=>x[0]).filter(x=>meals.includes(x));c.classList.toggle("on",meals.includes(k));upd();};
+  $("fSave").onclick=()=>{ if(!meals.length){toast("Elegí al menos una comida");return;} profile={...profile,fast:{on:$("fOn").checked,scheme,start:$("fStart").value||"12:00",meals}}; persistProfile(); closeSheet(); render(); toast($("fOn").checked?"Ayuno guardado: lo ves en Hoy":"Ayuno desactivado"); };
+}
+function openFastGuide(){ openSheet("📖 Ayuno intermitente saludable",FAST_GUIDE(true)); }
+function FAST_GUIDE(open){ const w=+profile.weight||0; const agua=w?`unos <b>${(Math.round(w*0.033*10)/10).toString().replace(".",",")} litros</b> por día (≈ 33 ml por kg de tu peso)`:"unos 2 a 2,5 litros por día";
+  return `<div class="fguide">
+  <details${open?" open":""}><summary>✅ Qué NO corta el ayuno</summary><ul><li>Agua, con o sin gas.</li><li>Café solo (sin leche ni azúcar), té e infusiones sin azúcar.</li><li><b>Mate amargo</b>.</li><li>Agua con una pizca de sal y unas gotas de limón.</li><li>Edulcorante: es discutido. En la práctica casi no rompe el ayuno, pero a algunas personas les da más hambre. Si te pasa, mejor sin.</li></ul></details>
+  <details><summary>❌ Qué SÍ lo corta</summary><ul><li>Todo lo que tenga calorías: leche o cortado, azúcar, miel, mate dulce.</li><li>Jugos, gaseosas comunes, bebidas deportivas, alcohol.</li><li>Caldos, proteína en polvo, aminoácidos (BCAA), chicles con azúcar.</li><li>"Un poquito" también cuenta: un chorrito de leche o una galletita ya cortan el ayuno.</li></ul></details>
+  <details><summary>💧 Para no marearte ni sentirte mal</summary><ul><li>Tomá ${agua}, sobre todo en las horas de ayuno.</li><li>Los primeros días es común tener dolor de cabeza o mareo por <b>falta de sodio</b>: un vaso de agua con una pizca de sal 1 o 2 veces ayuda. <i>Si tenés presión alta, consultalo antes con tu médico.</i></li><li>Si tomás café todos los días, no lo cortes de golpe: la abstinencia da dolor de cabeza.</li><li>Levantate despacio, dormí bien y no arranques con esquemas largos: empezá en 12:12 y subí de a poco. Es lo que recomienda Endika Montiel: <b>nada de protocolos rígidos al principio</b>, adaptación gradual y escuchar al cuerpo.</li><li>🚨 <b>Cortá el ayuno y comé</b> si tenés mareo fuerte, temblores, sudor frío, palpitaciones, visión borrosa o sensación de desmayo. Si se repite, consultá a un médico.</li></ul></details>
+  <details><summary>🍳 Cómo romper el ayuno</summary><ul><li>Primera comida con <b>proteína + verdura</b> (huevos, pollo, carne magra, atún, yogur natural) y algo de grasa buena (palta, aceite de oliva).</li><li>Comé despacio. Evitá arrancar con harinas, facturas, jugos o dulces: pegan un pico de azúcar y después da más hambre.</li><li>No es para "compensar" con un atracón: tu tope de calorías es el mismo de siempre, y tu proteína del día también.</li></ul></details>
+  <details><summary>🧔 Cómo lo recomienda Endika Montiel</summary><ul><li><b>Sin apuro</b>: empezá con 12 h, por ejemplo cenando a las 20 y desayunando a las 8. A las semanas pasá a 14 h corriendo la primera comida 2 h, y si te sentís bien, a 16 h con el almuerzo como primera comida.</li><li>Al principio podés hacerlo solo <b>2 días por semana</b> para conocer tus señales, y sumar días después.</li><li>Adelantá la cena y atrasá el desayuno. Acomodá el horario a tu día y a tu entreno.</li><li>Si te agarra hambre, primero tomá agua: muchas veces es sed. Cuidá el <b>sodio</b> (agua con sales), sobre todo si entrenás en ayunas.</li><li>La ventana para comer importa tanto como el ayuno: comida de verdad (verduras, fruta, legumbres, proteína) y nada de ultraprocesados.</li><li><b>No ayunes en épocas de mucho estrés</b>: cuesta más y te sentís peor.</li><li>Dolor de cabeza, cansancio, frío o temblores son señal de que algo se está haciendo mal: aflojá el esquema.</li></ul></details>
+  <details><summary>🏋️ Entrenamiento con ayuno (estudios)</summary><ul><li><b>Se puede ganar o mantener músculo con ayuno</b>: en ensayos con gente que hace pesas y come <b>suficiente proteína</b> (≈1,6–2,2 g por kg), el 16:8 mantuvo músculo y fuerza.</li><li><b>Sin pesas y con poca proteína, se pierde músculo</b>: en el ensayo TREAT (16:8 sin entrenar), gran parte del peso perdido fue masa magra. Por eso: entrená fuerza y llegá a tu meta de proteína todos los días.</li><li>Repartí la proteína en <b>2 o 3 comidas</b> de tu ventana (≈30–40 g cada una), no toda junta.</li><li>Entrenar en ayunas no mejora el rendimiento según las revisiones; a algunos les cae bien y a otros no. Si rendís peor, entrená cerca de tu primera comida. Endika dice que entrenar en ayunas ayuda a usar grasa; la evidencia para eso es débil.</li><li>Después de entrenar, comé proteína. Si entrenás en ayunas: agua con sal antes.</li><li>No entrenes fuerte justo después de una comida grande: la digestión lleva horas.</li><li>Endika usa 20:4 o 23:1 para definir en culturismo. Para la mayoría no es necesario y hace muy difícil llegar a la proteína: la página no lo sugiere.</li></ul></details>
+  <details><summary>⚠️ Quién no debería hacerlo sin médico</summary><ul><li>Embarazo o lactancia, y menores de 18.</li><li>Quien tuvo o tiene trastornos de la conducta alimentaria.</li><li>Diabetes (sobre todo con insulina o medicación que baja el azúcar), presión baja, hipotiroidismo o enfermedades crónicas con medicación.</li><li>Si sos vegetariano o vegano, pedí asesoramiento para no quedarte corto de nutrientes.</li></ul></details>
+  <details><summary>🔬 Qué dicen los estudios</summary><p>Los ensayos muestran una <b>bajada de peso leve a moderada</b> (3–8% en 8–12 semanas) y en general es seguro en adultos sanos. Funciona sobre todo porque <b>ordena y hace comer menos</b>: con las mismas calorías, el resultado es parecido a una dieta común. Un ensayo grande de 16:8 sin control de calorías ni entrenamiento (TREAT, 2020) casi no bajó peso y perdió músculo. En cambio, <b>comer más temprano</b> en el día (ventana de mañana a media tarde) bajó más peso que comer en 12 h o más. Conclusión: usalo si te ordena y te sentís bien, entrená fuerza, cuidá la proteína y no te pases del tope; no es obligatorio para bajar grasa.</p></details>
+  </div>`; }
 
 /* ---------- Estado ---------- */
 let profile = {...DEFAULT_PROFILE};
@@ -1211,7 +1304,7 @@ function renderHoy(){
       <div class="info"><div class="tname">${calLabel()}</div><div class="tmeta num" style="font-size:12.5px;color:var(--muted)">${fmt(t.kcal)} de ${fmt(g)} kcal · ${calTxt}</div>
       <div class="bar"><i style="width:${Math.min(100,t.kcal/g*100)}%;background:${t.kcal>g?"var(--warn)":"var(--green)"}"></i></div></div>
     </div>
-    <div class="mini-btns"><button class="btn ghost" data-quickadd="1">+ Agregar comida</button><button class="btn ghost" data-goto="calorias">Ver calorías</button></div>`;
+    <div class="mini-btns"><button class="btn ghost" data-quickadd="1">+ Agregar comida</button><button class="btn ghost" data-goto="calorias">Ver calorías</button></div>${fastCfg()&&current===todayStr()?`<div id="fastBox">${fastBoxHtml()}</div>`:""}`;
   if(fut&&stepsGoal()>0) html+=`<div class="task"><span class="check auto" aria-hidden="true">${TICK}</span><span class="tname">${fmt(stepsGoal())} pasos</span></div>`;
   else if(stepsGoal()>0){ const st=stepsOf(current), sok=stepsOk(current);
     const wk=walkOf(current), bk=bikeOf(current), falta=stepsGoal()-st;
@@ -1301,7 +1394,8 @@ function renderMeals(){
   $("meals").innerHTML=shown.map(([k,label])=>{
     const items=(d.entries||[]).filter(e=>e.meal===k);
     const kc=items.reduce((a,e)=>a+(+e.kcal||0),0);
-    return `<section class="card meal"><div class="card-head"><h2>${label}</h2><span class="num">${items.length?fmt(kc)+" kcal":""}</span></div>
+    const fm=fastMeals(); const fnote=fm?(fm.includes(k)?`<p class="muted num" style="margin:-4px 0 8px;font-size:12.5px">⏱️ Sugerido en tu ventana: ≈ ${fmt(Math.round((+profile.kcal||2000)*mealShare(k)/10)*10)} kcal</p>`:`<p class="muted" style="margin:-4px 0 8px;font-size:12.5px">⏱️ Fuera de tu ventana de ayuno</p>`):"";
+    return `<section class="card meal"><div class="card-head"><h2>${label}</h2><span class="num">${items.length?fmt(kc)+" kcal":""}</span></div>${fnote}
       ${items.map(e=>`<div class="entry"><div class="info"><div class="name">${esc(e.name)}</div><div class="meta num">${esc(e.amount||"")}${e.amount?" · ":""}P ${r0(e.p)} · C ${r0(e.c)} · G ${r0(e.f)}</div></div><span class="kcal num">${r0(e.kcal)}</span><button class="star${isFav(e)?" on":""}" data-fav="${esc(e.id)}" aria-label="Guardar en Mi menú" title="Guardar en Mi menú">${isFav(e)?"★":"☆"}</button><button class="del" data-del="${esc(e.id)}" aria-label="Eliminar">×</button></div>`).join("")}
       ${!items.length&&(()=>{const lm=lastMeal(k);return lm?`<button class="repeat" data-repeat="${k}">↻ Repetir ${label.toLowerCase()} del ${esc(clean(fDay.format(fromStr(lm.date))))} · ${fmt(lm.entries.reduce((a,e)=>a+(+e.kcal||0),0))} kcal<span class="tmeta" style="font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(lm.entries.map(e=>e.name).join(", "))}</span></button>`:"";})()||""}
       <button class="add-btn" data-add="${k}">+ Agregar a ${label.toLowerCase()}</button></section>`;
@@ -2298,7 +2392,8 @@ function renderFinTip(){
 let lastDeleted=null;
 function addEntries(meal, items){
   const d=getDay(current);
-  for(const it of items) d.entries.push({id:uid(),meal,name:it.name,amount:it.amount||"",kcal:r0(it.kcal),p:r1(it.p),c:r1(it.c),f:r1(it.f),cat:it.cat||""});
+  const at=current===todayStr()?Date.now():0;
+  for(const it of items) d.entries.push({id:uid(),meal,name:it.name,amount:it.amount||"",kcal:r0(it.kcal),p:r1(it.p),c:r1(it.c),f:r1(it.f),cat:it.cat||"",...(at?{at}:{})});
   persistDay(current); render();
 }
 function deleteEntry(id){
@@ -2410,7 +2505,7 @@ prodLocalLoad();
 async function prodLoadShared(){ if(prodsLoaded||!chalOK()) return; prodsLoaded=true;
   try{ const sn=await firebase.database().ref("products").once("value"); const v=sn.val()||{}; for(const pr of Object.values(v)) if(pr&&pr.code) prodAdd(pr); prodLocalSave(); }catch(e){ prodsLoaded=false; } }
 async function prodSave(pr){ prodAdd(pr); prodLocalSave();
-  if(chalOK()){ try{ await firebase.database().ref("products/"+pr.code).set(JSON.parse(JSON.stringify(pr))); }catch(e){ toast("Se guardó en tu celular, pero no en la base compartida (revisá las reglas de Firebase)"); } } }
+  if(chalOK()&&/^\d{6,14}$/.test(pr.code)){ try{ await firebase.database().ref("products/"+pr.code).set(JSON.parse(JSON.stringify(pr))); }catch(e){ toast("Se guardó en tu celular, pero no en la base compartida (revisá las reglas de Firebase)"); } } }
 async function prodLookupOFF(code){
   try{ const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_es,brands,serving_quantity,product_quantity,nutriments`,{cache:"no-store"}); if(!r.ok) return null;
     const j=await r.json(); const pd=j&&j.product; if(!pd||!pd.nutriments) return null; const nu=pd.nutriments;
@@ -2425,10 +2520,19 @@ async function renderScan(){
     <h4 style="margin:0 0 4px;font-size:17px">📷 Escanear producto</h4>
     <p class="muted" style="margin:0 0 10px;font-size:13px">Apuntá la cámara al código de barras del paquete (o al QR).</p>
     <div id="scanBox" style="width:100%;min-height:220px;border-radius:14px;overflow:hidden;background:#111"></div>
+    <p class="muted" style="margin:8px 0 0;font-size:12.5px">No hace falta apretar nada: cuando lo enfoca, lo lee solo. Si no lo agarra:</p>
     <p class="err" id="scanErr" hidden></p>
+    <div class="mini-btns" style="margin-top:8px"><label class="btn ghost" style="flex:1;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px">📸 Foto al código<input type="file" accept="image/*" capture="environment" id="scanPhoto" hidden></label><button class="btn ghost" id="scanLabel" style="flex:1;font-size:14px">🏷️ Foto a la etiqueta</button></div>
+    <div id="scanFileBox" hidden></div>
     <div class="new-row" style="margin-top:10px"><input class="input num" id="scanCode" inputmode="numeric" placeholder="O escribí los números del código" maxlength="14"><button class="btn" id="scanGo" style="flex:0 0 auto;width:auto;padding:0 16px">Buscar</button></div>`;
   $("back").onclick=()=>{stopScan();renderSearch();};
   $("scanGo").onclick=()=>{ const c=$("scanCode").value.replace(/\D/g,""); if(c.length>=6){stopScan();prodFound(c);} };
+  $("scanLabel").onclick=()=>{ stopScan(); renderProdForm({code:"",name:"",brand:"",kcal:0,p:0,c:0,f:0,pg:0,n:0,u:"",pkg:0,src:"label"},"Sacale una foto a la <b>tabla nutricional</b> y la IA carga los datos sola. Si querés que tus amigos también lo encuentren, escribí los números del código de barras.",true); };
+  $("scanPhoto").onchange=async e=>{ const file=e.target.files[0]; if(!file) return; const er=$("scanErr"); er.hidden=false; er.className="muted"; er.innerHTML=`<span class="spinner"></span> Buscando el código en la foto…`;
+    try{ await loadScript("https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"); stopScan(); await new Promise(r=>setTimeout(r,300));
+      const rd=new Html5Qrcode("scanFileBox"); let txt; try{ txt=await rd.scanFile(file,false); } finally { try{rd.clear();}catch(x){} }
+      const c=String(txt||"").replace(/\D/g,""); if(c.length>=6){ if(navigator.vibrate) navigator.vibrate(60); prodFound(c); return; } throw 0;
+    }catch(err){ if(!$("scanErr")) return; er.className="err"; er.textContent="No encontré el código en la foto. Probá más de cerca, derecho y con luz, o escribí los números abajo."; e.target.value=""; } };
   try{ await loadScript("https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js");
     if(!$("scanBox")) return; const F=window.Html5QrcodeSupportedFormats;
     scanCam=new Html5Qrcode("scanBox",{formatsToSupport:[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.CODE_128,F.QR_CODE],verbose:false});
@@ -2450,7 +2554,7 @@ function renderProdForm(pr,msg,askPhoto){
   const b=$("addBody"); if(!b) return; const k=x=>x?String(+(+x).toFixed(1)).replace(".",","):"";
   const per=pr.pg?pr.pg/100:1; // valores por porción para mostrar
   b.innerHTML=`<button class="chip" id="back" style="margin-bottom:12px">‹ Volver</button>
-    <h4 style="margin:0 0 6px;font-size:17px">📦 Producto ${esc(pr.code)}</h4>
+    <h4 style="margin:0 0 6px;font-size:17px">📦 ${pr.code&&/^\d+$/.test(pr.code)?"Producto "+esc(pr.code):"Producto nuevo"}</h4>
     <p class="muted" style="margin:0 0 10px;font-size:13px">${msg}</p>
     <label class="photo-btn" style="display:flex;justify-content:center;margin-bottom:10px">📸 ${askPhoto?"Sacar foto a la tabla nutricional":"Leer la tabla con una foto (opcional)"}<input type="file" accept="image/*" capture="environment" id="lblFile" hidden></label>
     <p class="muted" id="lblMsg" style="margin:-4px 0 8px;font-size:13px" hidden></p>
@@ -2458,6 +2562,7 @@ function renderProdForm(pr,msg,askPhoto){
     <div class="section-label" style="margin-top:10px">Según la etiqueta, una porción…</div>
     <div class="new-row" style="margin-top:0"><label class="field" style="margin:0;flex:1"><span>pesa (g)</span><input class="input num" id="pfPg" inputmode="decimal" value="${k(pr.pg)}" placeholder="30"></label><label class="field" style="margin:0;flex:1"><span>son (unidades)</span><input class="input num" id="pfN" inputmode="numeric" value="${pr.n||""}" placeholder="5"></label><label class="field" style="margin:0;flex:1.2"><span>de qué</span><input class="input" id="pfU" value="${esc(pr.u||"")}" placeholder="galletita"></label></div>
     <div class="new-row"><label class="field" style="margin:0;flex:1"><span>kcal</span><input class="input num" id="pfK" inputmode="decimal" value="${k(pr.kcal*per)}"></label><label class="field" style="margin:0;flex:1"><span>Prot. (g)</span><input class="input num" id="pfP" inputmode="decimal" value="${k(pr.p*per)}"></label><label class="field" style="margin:0;flex:1"><span>Carb. (g)</span><input class="input num" id="pfC" inputmode="decimal" value="${k(pr.c*per)}"></label><label class="field" style="margin:0;flex:1"><span>Grasas (g)</span><input class="input num" id="pfF" inputmode="decimal" value="${k(pr.f*per)}"></label></div>
+    ${pr.code?"":`<label class="field" style="margin:8px 0 0"><span>Números del código de barras (opcional)</span><input class="input num" id="pfCode" inputmode="numeric" maxlength="14" placeholder="7790…"></label>`}
     <label class="field" style="margin:8px 0 0"><span>Peso del paquete entero (g, opcional)</span><input class="input num" id="pfPkg" inputmode="decimal" value="${k(pr.pkg)}" placeholder="170"></label>
     <button class="btn" id="pfSave" style="margin-top:12px">Guardar y usar</button><p class="err" id="pfErr" hidden></p>
     <p class="muted" style="margin:8px 0 0;font-size:12px">Queda guardado: la próxima vez que lo escanees o lo busques${STANDALONE?" (vos o tus amigos)":""}, aparece directo.</p>`;
@@ -2473,7 +2578,8 @@ function renderProdForm(pr,msg,askPhoto){
   $("pfSave").onclick=async()=>{ const pg=num("pfPg"), kc=num("pfK"); const er=$("pfErr");
     if(!$("pfName").value.trim()){er.hidden=false;er.textContent="Poné el nombre del producto.";return;}
     if(!(pg>0)||!(kc>0)){er.hidden=false;er.textContent="Completá cuánto pesa la porción y sus calorías.";return;}
-    const f100=100/pg; const out={code:pr.code,name:$("pfName").value.trim().slice(0,60),brand:$("pfBrand").value.trim().slice(0,30),kcal:+(kc*f100).toFixed(1),p:+(num("pfP")*f100).toFixed(1),c:+(num("pfC")*f100).toFixed(1),f:+(num("pfF")*f100).toFixed(1),pg,n:Math.round(num("pfN"))||0,u:$("pfU").value.trim().slice(0,20),pkg:num("pfPkg")||0,src:pr.src||"label",at:Date.now(),by:STANDALONE&&fbUser?fbUser.uid:"local"};
+    let code=pr.code; if(!code){ const t=String(($("pfCode")||{}).value||"").replace(/\D/g,""); code=t.length>=6?t:"m"+Date.now(); }
+    const f100=100/pg; const out={code,name:$("pfName").value.trim().slice(0,60),brand:$("pfBrand").value.trim().slice(0,30),kcal:+(kc*f100).toFixed(1),p:+(num("pfP")*f100).toFixed(1),c:+(num("pfC")*f100).toFixed(1),f:+(num("pfF")*f100).toFixed(1),pg,n:Math.round(num("pfN"))||0,u:$("pfU").value.trim().slice(0,20),pkg:num("pfPkg")||0,src:pr.src||"label",at:Date.now(),by:STANDALONE&&fbUser?fbUser.uid:"local"};
     if(out.kcal>950){er.hidden=false;er.textContent="Las calorías parecen demasiado altas para esa porción. Revisalas.";return;}
     await prodSave(out); toast("Producto guardado"); renderAmount(prodToFood(out)); };
 }
@@ -3162,7 +3268,7 @@ async function askJSON(prompt,opts){
 function aiErrText(e){return e&&e.code==="rate_limited"?"Demasiados pedidos seguidos. Esperá un minuto y probá de nuevo.":e&&e.code==="not_granted"?"No se dio permiso para usar la IA en esta página.":e&&e.code==="unavailable_ai"?(STANDALONE?"Las ideas con IA están solo en la versión de Claude. Acá podés cargar y usar tus recetas.":"La IA no está disponible acá."):"No pude armar las ideas. Probá de nuevo.";}
 async function runIdeas(){
   if(ideaLoading) return; ideaLoading=true; $("ideaErr").hidden=true; renderRecetas();
-  const target=r0((+profile.kcal||2000)*(MEAL_SHARE[ideaMeal]||.3)); const protT=r0((+profile.protein||120)*(MEAL_SHARE[ideaMeal]||.3));
+  const shr=mealShare(ideaMeal)||MEAL_SHARE[ideaMeal]||.3; const target=r0((+profile.kcal||2000)*shr); const protT=r0((+profile.protein||120)*shr);
   const freq=frequent().map(x=>x.e.name).slice(0,8);
   const avoid=[...recipes.map(r=>r.name),...ideas.map(r=>r.name)].slice(0,20);
   const dessert=ideaMeal==="postre";
@@ -3377,6 +3483,9 @@ function openSettings(){
     <label class="field" style="margin-top:4px"><span>Meta de pasos por día (0 = no usar)</span><input class="input num" id="sSteps" type="text" inputmode="numeric" value="${stepsGoal()}"></label>
     <label class="checkline" style="margin-top:4px"><input type="checkbox" id="sClose" ${profile.closeOn!==false?"checked":""}> Mostrar "Cierre del día" en Hoy</label>
     <button class="btn" id="sSave">Guardar</button>
+    <div class="section-label" style="margin-top:22px">⏱️ Ayuno intermitente</div>
+    <p class="muted" style="margin:0 0 10px">${fastCfg()?`Activado: ${esc(profile.fast.scheme)}, primera comida a las ${esc(profile.fast.start)}.`:"Opcional. Elegí tu esquema y horario, y en Hoy vas a ver cuánto falta para comer o para cerrar la ventana."}</p>
+    <button class="btn ghost" id="sFast">${fastCfg()?"Cambiar ayuno":"Configurar ayuno"}</button>
     ${mode==="fb"&&fbUser?`<div class="section-label" style="margin-top:22px">Tu cuenta</div><p class="muted" style="margin:0 0 10px">Entraste como <b>${esc(fbUser.email||"")}</b>. Todo se guarda en tu cuenta.</p><button class="btn ghost" id="logoutBtn">Cerrar sesión</button>`:""}
     ${STANDALONE&&fbAvailable()&&mode!=="fb"?`<div class="section-label" style="margin-top:22px">Tu cuenta</div><p class="muted" style="margin:0 0 10px">Estás usando la página sin cuenta: lo que cargás queda solo en este dispositivo.</p><button class="btn" id="loginFromSettings">Entrar con Google</button>`:""}
     <div class="section-label" style="margin-top:22px">Copia de seguridad</div>
@@ -3391,7 +3500,7 @@ function openSettings(){
     <div class="section-label" style="margin-top:22px">Empezar de cero</div>
     <p class="muted" style="margin:0 0 10px"><b>Borrar registros</b>: borra comidas, tareas tachadas, agua, entrenamientos cargados, semanas y el plazo. Se mantienen tus tareas, rutina de entreno, recetas, Mi menú, objetivo y finanzas.<br><b>Borrar todo</b>: deja la página como nueva.<br>Antes, si querés, copiá tus datos en Copia de seguridad.</p>
     <div class="mini-btns" style="margin-top:0"><button class="btn ghost" id="rstLogs" style="color:var(--warn)">Borrar registros</button><button class="btn ghost" id="rstAll" style="color:var(--warn)">Borrar todo</button></div>`);
-  bindBackup(); bindReset();
+  bindBackup(); bindReset(); $("sFast").onclick=()=>{ closeSheet(); setTimeout(openFast,250); };
   if($("logoutBtn")) $("logoutBtn").onclick=async()=>{ saveLocal(); try{ if(fbRoot) fbRoot.off(); await firebase.auth().signOut(); }catch(e){} try{sessionStorage.removeItem("cc-skip");}catch(e){} location.reload(); };
   if($("loginFromSettings")) $("loginFromSettings").onclick=()=>{ try{sessionStorage.removeItem("cc-skip");}catch(e){} closeSheet(); showLogin(); };
   let sex=p.sex, goal=p.goal, pace=p.pace||"moderado";
@@ -3537,6 +3646,9 @@ document.addEventListener("click",e=>{
   if(e.target.closest("[data-closeedit]")){closeOpen=true;renderClose();return;}
   if(e.target.closest("[data-closex]")){closeOpen=false;renderClose();return;}
   if(e.target.closest("[data-closehide]")){profile.closeOn=false;persistProfile();renderClose();toast("Ocultaste el cierre del día","Deshacer",()=>{profile.closeOn=true;persistProfile();renderClose();});return;}
+  if(e.target.closest("[data-fastguide]")){openFastGuide();return;}
+  if(e.target.closest("[data-fastset]")){openFast();return;}
+  if(e.target.closest("[data-fastend]")){openFastEnd();return;}
   if(e.target.closest("[data-gotrain]")){ sessClosed.delete(current); setView("entreno"); return; }
   const g=e.target.closest("[data-goto]"); if(g){if(g.dataset.goto==="semana")weekCur=mondayOf(current);setView(g.dataset.goto);return;}
   const q=e.target.closest("[data-quickadd]"); if(q){openAdd(current===todayStr()?guessMeal():"almuerzo");return;}
