@@ -227,6 +227,10 @@
   .idea details summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--green-ink);margin-top:4px}
   .tag{display:inline-block;background:#f1eee6;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:600;color:var(--muted);margin-right:4px}
   .repeat{width:100%;margin-top:6px;border:0;background:#f8f6f0;border-radius:12px;padding:10px;font-weight:600;font-size:13.5px;color:var(--ink);text-align:left}
+  .repeat{display:block;max-width:100%;min-width:0;overflow:hidden}
+  .repeat .tmeta{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px;color:var(--muted);font-size:12.5px}
+  html,body{overflow-x:hidden;max-width:100%}
+  .card,.view{min-width:0}
   .repeat:hover{background:#efece3}
   .exblock{padding:14px 0;border-top:1px solid var(--line)}
   .exblock:first-of-type{border-top:0;padding-top:4px}
