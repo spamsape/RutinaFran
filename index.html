@@ -2745,9 +2745,9 @@ async function gemRun(prompt,images,json){
   for(const img of images||[]){ const b64=await new Promise((res,rej)=>{const fr=new FileReader(); fr.onload=()=>res(String(fr.result).split(",")[1]); fr.onerror=rej; fr.readAsDataURL(img);}); parts.push({inlineData:{data:b64,mimeType:img.type||"image/jpeg"}}); }
   aiCount();
   try{ const r=await model.generateContent(parts); return r.response.text(); }
-  catch(e){ const s2=String(e&&e.message||e); throw {code:/quota|429|RESOURCE_EXHAUSTED/i.test(s2)?"quota":/api-not-enabled|PERMISSION|not been used|firebasevertexai|firebaseml|AI Logic|403|app-check|appCheck|401/i.test(s2)?"off":"fail"}; } }
+  catch(e){ const s2=String(e&&e.message||e); try{console.warn("IA Gemini:",e);}catch(x){} throw {detail:s2.replace(/\s+/g," ").slice(0,160),code:/quota|429|RESOURCE_EXHAUSTED/i.test(s2)?"quota":/api-not-enabled|PERMISSION|not been used|firebasevertexai|firebaseml|AI Logic|403|app-check|appCheck|401/i.test(s2)?"off":"fail"}; } }
 function gemErrText(e,fallback){ const c=e&&e.code;
-  return c==="user_quota"?`Llegaste al límite de ${AI_DAILY} usos de IA por hoy (es para no pasarnos del cupo gratis). Mañana se renueva.`:c==="quota"?"Se usó el cupo gratis de la IA por hoy. Probá mañana.":c==="off"?"La IA todavía no está activada en Firebase (AI Logic). Mientras, hacelo a mano.":c==="load"?"No pude cargar la IA (¿sin internet?).":fallback; }
+  return c==="user_quota"?`Llegaste al límite de ${AI_DAILY} usos de IA por hoy (es para no pasarnos del cupo gratis). Mañana se renueva.`:c==="quota"?"Se usó el cupo gratis de la IA por hoy. Probá mañana.":c==="off"?`La IA todavía no está activada en Firebase (AI Logic). Mientras, hacelo a mano. [Detalle técnico: ${e.detail||"?"}]`:c==="load"?"No pude cargar la IA (¿sin internet?).":fallback+(e&&e.detail?` [Detalle técnico: ${e.detail}]`:""); }
 function geminiSample(){ const fn=async(prompt,opts)=>({text:await gemRun(prompt,(opts&&opts.images)||[],false)});
   fn.json=async(prompt,opts)=>{ const t=await gemRun(prompt,(opts&&opts.images)||[],true); const m=t.match(/[\[{][\s\S]*[\]}]/); return JSON.parse(m?m[0]:t); };
   fn.limits=async()=>({images:true}); fn.gemini=true; return fn; }
