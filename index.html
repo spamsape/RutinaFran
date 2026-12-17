@@ -508,7 +508,7 @@
   <!-- PROGRESO -->
   <main id="v-prog" class="view" hidden>
     <section class="card" id="resumen"></section>
-    <button class="add-btn" data-wsum="last" style="margin:0 0 12px;background:#fff">📊 Resumen semanal y consejos ✨</button>
+    <button class="add-btn" data-wsum="last" style="margin:0 0 12px;background:#fff">✨ Consejos de la IA para progresar (resumen semanal)</button>
     <section class="card" id="weighProg"></section>
     <section class="card" id="chalCard"></section>
     <section class="card" id="bodyCard"></section>
@@ -937,20 +937,25 @@ function openShop(){ const wk=mondayOf(todayStr()); if(!profile.shop||profile.sh
 /* ---------- Resumen semanal ---------- */
 function weekStats(m){ let logged=0,k=0,p=0,inTope=0,stN=0,st=0,tr=0; for(let i=0;i<7;i++){ const ds=addDays(m,i); const t=totals(ds); const d=days[ds];
     if(d&&(d.entries||[]).length&&t.kcal>=500){ logged++; k+=t.kcal; p+=t.p; if(calOk(ds)) inTope++; } const s=stepsOf(ds); if(s){stN++;st+=s;} const ss=trains[ds]; if(ss&&sessionStats(ss).sets) tr++; }
-  const a=avgWt(addDays(m,6)), pa=avgWt(addDays(m,-1)); return {m,logged,avgK:logged?k/logged:0,avgP:logged?p/logged:0,inTope,avgSt:stN?st/stN:0,stN,tr,w:a&&a.c>=3?a.avg:0,wPrev:pa&&pa.c>=3?pa.avg:0}; }
+  const a=avgWt(addDays(m,6)), pa=avgWt(addDays(m,-1));
+  const tk=new Map(); const lastD=addDays(m,6)<todayStr()?addDays(m,6):todayStr();
+  for(let i=0;i<7;i++){ const ds=addDays(m,i); if(ds>lastD) break; const done=new Set((days[ds]&&days[ds].done)||[]); for(const x of dailyOn(ds)){ const o=tk.get(x.id)||{name:x.name,on:0,done:0}; o.on++; if(done.has(x.id)) o.done++; tk.set(x.id,o); } }
+  const wc=(weeks[m]&&weeks[m].counts)||{}; const wk=weeklyOn(m).map(x=>({name:x.name,n:wc[x.id]||0,target:x.target||1}));
+  let plazo=null; if(T.challenge){ const P=period(); const el=Math.max(0,diffDays(P.start,P.last)+1); let sd=0,tt=0; for(let i=0;i<el;i++){ const sc=dayScore(addDays(P.start,i)); sd+=sc.done; tt+=sc.total; } plazo={len:P.len,day:Math.min(el,P.len),pct:tt?sd/tt:0}; }
+  return {tasks:[...tk.values()],wtasks:wk,plazo,m,logged,avgK:logged?k/logged:0,avgP:logged?p/logged:0,inTope,avgSt:stN?st/stN:0,stN,tr,w:a&&a.c>=3?a.avg:0,wPrev:pa&&pa.c>=3?pa.avg:0}; }
 function weekNumsHtml(S){ const g=+profile.kcal||2000, gp=+profile.protein||0; const row=(ic,l,v)=>`<div class="fitem"><span class="em">${ic}</span><div class="info"><div class="name">${l}</div></div><b class="num" style="text-align:right">${v}</b></div>`;
-  return [row("🍽️","Días con comidas cargadas",`${S.logged} de 7`),S.logged?row("🔥","Calorías promedio",`${fmt(S.avgK)} <small class="muted">/ ${fmt(g)}</small>`):"",S.logged?row("✅","Días sin pasarte del tope",`${S.inTope} de ${S.logged}`):"",S.logged&&gp?row("💪","Proteína promedio",`${fmt(S.avgP)} g <small class="muted">/ ${fmt(gp)}</small>`):"",S.stN?row("🚶","Pasos promedio",fmt(S.avgSt)):"",row("🏋️","Entrenamientos",String(S.tr)),S.w?row("⚖️","Peso promedio",`${kgTxt(S.w)} kg${S.wPrev?` <small style="color:var(--muted)">${S.w<S.wPrev?"▼":"▲"} ${kgTxt(Math.abs(S.w-S.wPrev))}</small>`:""}`):""].join(""); }
+  return [row("🍽️","Días con comidas cargadas",`${S.logged} de 7`),S.logged?row("🔥","Calorías promedio",`${fmt(S.avgK)} <small class="muted">/ ${fmt(g)}</small>`):"",S.logged?row("✅","Días sin pasarte del tope",`${S.inTope} de ${S.logged}`):"",S.logged&&gp?row("💪","Proteína promedio",`${fmt(S.avgP)} g <small class="muted">/ ${fmt(gp)}</small>`):"",S.stN?row("🚶","Pasos promedio",fmt(S.avgSt)):"",row("🏋️","Entrenamientos",String(S.tr)),...(S.tasks||[]).map(x=>row(x.done===x.on?"✅":x.done/x.on>=0.5?"🟡":"🔴",esc(x.name),`${x.done} de ${x.on}`)),...(S.wtasks||[]).map(x=>row(x.n>=x.target?"✅":"🔁",esc(x.name)+" <small class='muted'>(semanal)</small>",`${x.n} de ${x.target}`)),S.plazo?row("🗓️",`Plazo de ${S.plazo.len} días (día ${S.plazo.day})`,`${r0(S.plazo.pct*100)}% cumplido`):"",S.w?row("⚖️","Peso promedio",`${kgTxt(S.w)} kg${S.wPrev?` <small style="color:var(--muted)">${S.w<S.wPrev?"▼":"▲"} ${kgTxt(Math.abs(S.w-S.wPrev))}</small>`:""}`):""].join(""); }
 function renderWeekCard(){ const el=$("weekAI"); if(!el) return; const t=todayStr(); const lm=addDays(mondayOf(t),-7);
   const show=current===t&&fromStr(t).getDay()===1&&profile.wsumHide!==lm; if(!show){ el.hidden=true; return; } const S=weekStats(lm);
   el.hidden=false; el.innerHTML=`<div class="card-head"><h2>📊 Tu semana pasada</h2><button class="del" data-wshide="${lm}" aria-label="Ocultar">×</button></div>
     <p class="muted" style="margin:0 0 6px;font-size:13.5px">${S.logged} de 7 días cargados · ${S.tr} ${S.tr===1?"entreno":"entrenos"}${S.logged?` · ${S.inTope} días sin pasarte`:""}${S.w&&S.wPrev?` · peso ${S.w<S.wPrev?"▼":"▲"} ${kgTxt(Math.abs(S.w-S.wPrev))} kg`:""}</p>
     <button class="btn" data-wsum="${lm}">Ver resumen y consejos ✨</button>`; }
-function openWeekSum(m){ m=m||addDays(mondayOf(todayStr()),-7); const S=weekStats(m); const cache=(profile.wsum||{})[m];
-  openSheet(`📊 Semana del ${clean(fShort.format(fromStr(m)))}`,`<div class="chips" style="margin:0 0 8px"><button class="chip" id="wsPrev">‹ Anterior</button>${m<addDays(mondayOf(todayStr()),-7)?`<button class="chip" id="wsNext">Siguiente ›</button>`:""}</div>
+function openWeekSum(m){ if(!m){ const lw=addDays(mondayOf(todayStr()),-7), L=weekStats(lw); m=(L.logged||L.tr||(L.tasks||[]).some(x=>x.done))?lw:mondayOf(todayStr()); } const S=weekStats(m); const cur=m===mondayOf(todayStr()); const cache=(profile.wsum||{})[m];
+  openSheet(`📊 ${cur?"Esta semana":"Semana del "+clean(fShort.format(fromStr(m)))}`,`<div class="chips" style="margin:0 0 8px"><button class="chip" id="wsPrev">‹ Anterior</button>${m<mondayOf(todayStr())?`<button class="chip" id="wsNext">Siguiente ›</button>`:""}</div>${cur?`<p class="muted" style="margin:0 0 6px;font-size:12.5px">Semana en curso: los números van cambiando.</p>`:""}
     ${weekNumsHtml(S)}<div class="section-label" style="margin-top:14px">✨ Consejos para vos</div><div id="wsAI"></div>`);
   $("wsPrev").onclick=()=>openWeekSum(addDays(m,-7)); if($("wsNext")) $("wsNext").onclick=()=>openWeekSum(addDays(m,7));
-  const draw=r=>{ $("wsAI").innerHTML=`${(r.bien||[]).length?`<p style="margin:6px 0 2px"><b>👏 Lo que salió bien</b></p><ul style="margin:0;padding-left:20px;font-size:14px;line-height:1.5">${r.bien.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}${(r.mejorar||[]).length?`<p style="margin:10px 0 2px"><b>🔧 Para mejorar</b></p><ul style="margin:0;padding-left:20px;font-size:14px;line-height:1.5">${r.mejorar.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}${r.objetivo?`<div class="movebox" style="margin-top:10px">🎯 <b>Objetivo de esta semana:</b> ${esc(r.objetivo)}</div>`:""}`; };
-  if(cache){ draw(cache); return; }
+  const draw=r=>{ $("wsAI").innerHTML=`${(r.bien||[]).length?`<p style="margin:6px 0 2px"><b>👏 Lo que salió bien</b></p><ul style="margin:0;padding-left:20px;font-size:14px;line-height:1.5">${r.bien.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}${(r.mejorar||[]).length?`<p style="margin:10px 0 2px"><b>🔧 Para mejorar</b></p><ul style="margin:0;padding-left:20px;font-size:14px;line-height:1.5">${r.mejorar.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}${r.objetivo?`<div class="movebox" style="margin-top:10px">🎯 <b>Objetivo de esta semana:</b> ${esc(r.objetivo)}</div>`:""}<button class="link" id="wsRedo" style="margin-top:8px;font-size:12.5px">↻ Pedir consejos de nuevo</button>`; $("wsRedo").onclick=()=>{ delete profile.wsum[m]; persistProfile(); openWeekSum(m); }; };
+  if(cache&&cache.v===2){ draw(cache); return; }
   if(!S.logged&&!S.tr){ $("wsAI").innerHTML=`<p class="muted">Esa semana no tiene datos cargados.</p>`; return; }
   $("wsAI").innerHTML=`<button class="btn" id="wsGo">Pedirle consejos a la IA</button><p class="muted" style="margin:6px 0 0;font-size:12.5px">Usa 1 de tus usos de IA del día.</p><p class="err" id="wsErr" hidden></p>`;
   $("wsGo").onclick=async()=>{ const b=$("wsGo"); b.disabled=true; b.innerHTML=`<span class="spinner"></span>Pensando…`;
@@ -960,9 +965,13 @@ function openWeekSum(m){ m=m||addDays(mondayOf(todayStr()),-7); const S=weekStat
 Objetivo: ${profile.goal||"mantener"}. Tope de calorías: ${profile.kcal}. Meta de proteína: ${profile.protein} g. Meta de pasos: ${stepsGoal()||"no usa"}. ${fastCfg()?`Hace ayuno ${profile.fast.scheme}.`:""} Reglas propias: ${(routine&&routine.rules)||"ninguna"}.
 Semana: ${S.logged} de 7 días con comidas cargadas; calorías promedio ${r0(S.avgK)}; días sin pasarse del tope ${S.inTope}/${S.logged}; proteína promedio ${r0(S.avgP)} g; pasos promedio ${r0(S.avgSt)}; entrenamientos ${S.tr}; peso promedio ${S.w?r1(S.w)+" kg":"sin dato"}${S.wPrev?` (semana anterior ${r1(S.wPrev)} kg)`:""}.
 Lo que más comió: ${freq||"sin datos"}.
-No des consejos médicos ni números de calorías por debajo del tope. Respondé SOLO JSON: {"bien":["2 cosas que salieron bien"],"mejorar":["2 o 3 cosas concretas para mejorar"],"objetivo":"1 objetivo medible para esta semana"}`;
+Tareas diarias que se propuso (días cumplidos / días que tocaba): ${(S.tasks||[]).map(x=>`${x.name} ${x.done}/${x.on}`).join("; ")||"ninguna"}.
+Tareas semanales: ${(S.wtasks||[]).map(x=>`${x.name} ${x.n}/${x.target}`).join("; ")||"ninguna"}.
+${S.plazo?`Está en un plazo/desafío de ${S.plazo.len} días, va por el día ${S.plazo.day} con ${r0(S.plazo.pct*100)}% cumplido.`:""}
+Incluí en "mejorar" al menos un consejo práctico para las tareas u objetivos que menos cumplió (por ejemplo, hacerlas a una hora fija, prepararlas la noche anterior, achicarlas para empezar), nombrándolas.
+No des consejos médicos ni números de calorías por debajo del tope. Respondé SOLO JSON: {"bien":["2 cosas que salieron bien"],"mejorar":["2 a 4 cosas concretas para mejorar, incluyendo tareas u objetivos flojos"],"objetivo":"1 objetivo medible para esta semana"}`;
     try{ const sample=await getSample(); if(!sample) throw {code:"unavailable_ai"}; let r; if(typeof sample.json==="function") r=await sample.json(prompt,{modelTier:"default"}); else { const x=await sample(prompt,{}); const mm=x.text.match(/\{[\s\S]*\}/); r=JSON.parse(mm?mm[0]:x.text); }
-      r={bien:(r.bien||[]).map(String).slice(0,3),mejorar:(r.mejorar||[]).map(String).slice(0,3),objetivo:String(r.objetivo||"")}; profile.wsum={...(profile.wsum||{}),[m]:r};
+      r={v:2,bien:(r.bien||[]).map(String).slice(0,3),mejorar:(r.mejorar||[]).map(String).slice(0,4),objetivo:String(r.objetivo||"")}; profile.wsum={...(profile.wsum||{}),[m]:r};
       const ks=Object.keys(profile.wsum).sort(); while(ks.length>8) delete profile.wsum[ks.shift()]; persistProfile(); if($("wsAI")) draw(r);
     }catch(e){ if(!$("wsErr")) return; b.disabled=false; b.textContent="Probar de nuevo"; $("wsErr").hidden=false; $("wsErr").textContent=e&&e.code==="unavailable_ai"?"La IA no está disponible acá.":aiErrText(e); } }; }
 
