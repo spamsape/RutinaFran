@@ -160,6 +160,7 @@
   .tabbar button{flex:1;min-width:0;border:0;background:none;padding:9px 2px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:var(--muted)}
   .tabbar button.on{color:var(--green)}
   .tabbar svg{width:22px;height:22px}
+  .altbtn{border:1px solid var(--line);background:#fff;border-radius:10px;font-size:15px;padding:4px 7px;flex:none;cursor:pointer;margin-left:6px}
   .gbadge{border:0;background:none;font-size:15px;padding:2px 4px;opacity:.28;filter:grayscale(1);flex:none;cursor:pointer}
   .gbadge.on{opacity:1;filter:none}
   .hsrc{margin:8px 0 0;padding-left:18px;font-size:13.5px;line-height:1.55}
@@ -463,6 +464,7 @@
   <!-- ENTRENO -->
   <main id="v-train" class="view" hidden>
     <div id="trainSession"></div>
+    <button class="add-btn" data-guiaopen="cou" style="margin:0 0 12px;background:#fff">🏋️ Guía de fuerza de Ariel Couceiro · tocá 🔁 en un ejercicio para ver alternativas</button>
     <section class="card" id="exProg"></section>
     <section class="card" id="routineCard"></section>
   </main>
@@ -514,7 +516,7 @@
           <li><b>Comida real.</b> Los ultraprocesados (galletitas, snacks) tienen muchas calorías y casi no llenan: "comés seis y querés seis más".</li>
           <li>Para bajar de peso, cualquier forma funciona si hay <b>déficit</b> y la sostenés: bajar grasas o harinas es preferencia personal. El ayuno intermitente es una herramienta, no una obligación.</li>
           <li><b>Entrená fuerza</b> siempre, para que lo que bajes sea grasa y no músculo. Lo más importante es la <b>adherencia</b>: lo que podés sostener.</li></ul>
-          <p style="margin:8px 0 0"><button class="link" data-goto="holway" style="font-size:13.5px">Ver la guía completa en la pestaña Holway ›</button></p><p class="muted" style="font-size:12.5px">Resumen hecho con entrevistas publicadas de Holway y su libro "¿Mito o realidad? Ocho postulados sobre nutrición que conviene revisar". No reemplaza una consulta con un profesional.</p>
+          <p style="margin:8px 0 0"><button class="link" data-guiaopen="hol" style="font-size:13.5px">Ver la guía completa en la pestaña Guía ›</button></p><p class="muted" style="font-size:12.5px">Resumen hecho con entrevistas publicadas de Holway y su libro "¿Mito o realidad? Ocho postulados sobre nutrición que conviene revisar". No reemplaza una consulta con un profesional.</p>
         </div>
       </details>
     </section>
@@ -576,15 +578,23 @@
   </main>
   <main id="v-hol" class="view" hidden>
     <section class="card">
-      <h2>🧑‍⚕️ Francis Holway</h2>
-      <p class="sub" style="margin-top:4px">Nutricionista deportivo y antropometrista argentino. Fue 12 años jefe de nutrición deportiva en River Plate y asesoró a comités olímpicos de varios países. Esta guía resume, con mis palabras, lo que dijo en entrevistas, podcasts y en su libro. La IA de la página sigue estos mismos criterios.</p>
-      <div class="movebox" style="margin-top:10px"><b>Su idea en una frase:</b> comida real, proteína y fibra, entrenar fuerza y sostenerlo en el tiempo. Ningún alimento es el enemigo: el problema es el exceso que se repite.</div>
-      <input class="input" id="holQ" placeholder="Buscar: proteína, ayuno, fruta, creatina…" style="margin-top:12px">
+      <h2>📘 Guía de referentes</h2>
+      <p class="sub" style="margin-top:4px">Lo que dicen dos referentes argentinos, resumido con mis palabras: <b>Francis Holway</b> en nutrición y <b>Ariel Couceiro</b> en entrenamiento de fuerza. La IA de la página sigue estos criterios.</p>
+      <div class="chips" id="guiaWho" style="margin-top:10px"></div>
+      <input class="input" id="holQ" placeholder="Buscar: proteína, sentadilla, ayuno, técnica…" style="margin-top:4px">
     </section>
     <div id="holList"></div>
     <section class="card">
       <h2>📚 Fuentes</h2>
-      <p class="sub" style="margin-top:4px">No pude leer directo sus videos de YouTube ni su Instagram: todo sale de entrevistas publicadas y de su libro. Donde algo no es de Holway, lo aclaro.</p>
+      <p class="sub" style="margin-top:4px">No pude ver sus videos de YouTube ni su Instagram: todo sale de entrevistas, artículos, sus páginas y el libro de Holway. Donde algo no es de ellos, lo aclaro.</p>
+      <div data-src="cou"><div class="section-label" style="margin-top:10px">Ariel Couceiro</div><ul class="hsrc">
+        <li><a href="https://arielcouceiro.online/" target="_blank" rel="noopener">Ariel Couceiro Online (su sitio)</a></li>
+        <li><a href="https://arielcouceiro.online/formacion/curso-metodo-entrenamiento-inteligente-t-j5ce56d3da8149" target="_blank" rel="noopener">Curso Fundamentos del Entrenamiento Inteligente</a></li>
+        <li><a href="https://g-se.com/es/formacion/el-inicio-fuerza-metodo-corposao-t-s6ad8b4079e536" target="_blank" rel="noopener">G-SE: El inicio de la fuerza, método CorpoSão</a></li>
+        <li><a href="https://g-se.com/es/lo-que-todo-entrenador-debe-saber-test-de-rm-como-cuando-con-quienes" target="_blank" rel="noopener">G-SE: Test de RM, cómo, cuándo y con quiénes</a></li>
+        <li><a href="https://arielcouceiro.online/post/entrenamiento-inteligente-extension-de-cadera-en-ghd" target="_blank" rel="noopener">Entrenamiento Inteligente: extensión de cadera en GHD</a></li>
+      </ul></div>
+      <div data-src="hol"><div class="section-label" style="margin-top:10px">Francis Holway</div>
       <ul class="hsrc">
         <li><a href="https://www.infobae.com/salud/2026/05/28/francis-holway-el-musculo-es-clave-para-la-salud-en-cualquier-edad/" target="_blank" rel="noopener">Infobae (2026): “El músculo es clave para la salud en cualquier edad”</a></li>
         <li><a href="https://www.merca2.es/2025/11/03/holway-somos-lo-que-comemos-2246338/" target="_blank" rel="noopener">Merca2 (2025): “Somos lo que no comemos”</a></li>
@@ -595,7 +605,7 @@
         <li><a href="https://www.moncloa.com/2025/10/30/holway-tres-tipos-de-dietas-3272583/" target="_blank" rel="noopener">Moncloa (2025): los tres tipos de dietas</a></li>
         <li><a href="https://www.trendencias.com/salud/francis-holway-experto-perder-peso-mejor-ejercicio-para-quemar-grasa-que-te-permite-adherencia-cardio-como-fuerza-efectivos" target="_blank" rel="noopener">Trendencias: fuerza, cardio y adherencia (podcast “Tengo un Plan”)</a></li>
         <li>Libro: “¿Mito o realidad? Ocho postulados sobre nutrición que conviene revisar”</li>
-      </ul>
+      </ul></div>
       <p class="muted" style="font-size:12.5px;margin:6px 0 0">Información general: no reemplaza una consulta con un profesional.</p>
     </section>
   </main>
@@ -609,7 +619,7 @@
     <button data-view="entreno"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>Entreno</button>
     <button data-view="finanzas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 14.5h2"/><path d="M6 6l9-3 1.5 3"/></svg>Finanzas</button>
     <button data-view="progreso"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Progreso</button>
-    <button data-view="holway"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h9a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3Z"/><path d="M17 20a3 3 0 0 0 3-3V6"/><path d="M9 9h4M9 13h4"/></svg>Holway</button>
+    <button data-view="holway"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h9a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3Z"/><path d="M17 20a3 3 0 0 0 3-3V6"/><path d="M9 9h4M9 13h4"/></svg>Guía</button>
   </div>
 </nav>
 
@@ -907,7 +917,7 @@ const STEPS_SINCE = "2026-11-25";
 const ROUTINE_SUGG = ["Pollo","Carne roja","Pescado","Atún","Huevo","Legumbres","Queso","Yogur","Arroz","Papa","Batata","Avena","Verduras de hoja","Brócoli","Tomate","Zapallo","Banana","Manzana","Frutillas","Palta","Frutos secos"];
 const DAILY_SUGG = ["Entrenar","Tomar 2 L de agua","Dormir 8 horas","Leer 20 minutos","Estudiar","Caminar 30 minutos","Sin harinas"];
 const WEEKLY_SUGG = [["Ir al gimnasio",4],["Salir a correr",2],["Cocinar viandas",1],["Estudiar para la facu",3],["Limpiar y ordenar",1]];
-const VIEWS = {hoy:"Mi día",calorias:"Calorías",entreno:"Entrenamiento",finanzas:"Finanzas",recetas:"Recetas",semana:"Mi semana",progreso:"Progreso",holway:"Holway"};
+const VIEWS = {hoy:"Mi día",calorias:"Calorías",entreno:"Entrenamiento",finanzas:"Finanzas",recetas:"Recetas",semana:"Mi semana",progreso:"Progreso",holway:"Guía"};
 const WD = [[1,"L","Lun"],[2,"M","Mar"],[3,"X","Mié"],[4,"J","Jue"],[5,"V","Vie"],[6,"S","Sáb"],[0,"D","Dom"]];
 const FIN_CATS = [["salidas","Comidas y salidas","🍽️"],["super","Supermercado","🛒"],["transporte","Transporte","🚗"],["suscripciones","Suscripciones","📺"],["salud","Gym y salud","💪"],["hogar","Hogar y servicios","🏠"],["compras","Compras","🛍️"],["otros","Otros","📦"]];
 const INC_CATS = [["sueldo","Sueldo","💼"],["extra","Extra / changas","➕"],["ventas","Ventas","🛍️"],["otros_in","Otros","💵"]];
@@ -926,7 +936,7 @@ const EX_SUGG = ["Press banca","Press inclinado con mancuernas","Fondos en paral
 const DEFAULT_ROUTINE = {foods:["Pollo","Atún","Huevo","Carne roja","Palta","Brócoli","Morrón","Zapallito","Papa","Batata","Arroz","Banana","Frutilla","Manzana","Pera"],rules:"Sin harinas. 3 comidas al día: desayuno, almuerzo y cena. De día prefiero salado; a la noche, algo dulce y liviano. Alta en proteína."};
 const MEAL_SHARE = {desayuno:.27,almuerzo:.35,cena:.30,postre:.08};
 // Enfoque de Francis Holway (nutricionista deportivo argentino) que siguen todos los consejos de la IA
-const HOLWAY=`Seguí el enfoque del nutricionista deportivo argentino Francis Holway: comida real y fresca (frutas y verduras sin miedo, menos ultraprocesados porque no sacian); plato en tercios (⅓ verduras, ⅓ proteína magra priorizando pescado, pollo y lácteos magros, ⅓ hidratos complejos como arroz integral, papa, batata o legumbres) y, para bajar de peso, más verdura; proteína y fibra como pilares (legumbres, frutas, verduras, cereales integrales, semillas); ningún alimento ni macronutriente es "el enemigo": lo que importa es el total y el exceso sostenido; entrenamiento de fuerza + adherencia. En el entrenamiento: el ejercicio es "el rey" y la nutrición "la reina"; fuerza unas 3 veces por semana, dejando 1-2 repeticiones en reserva en vez de ir al fallo, y cardio suave o HIIT (sirven igual, el que se sostenga). Evitá déficits extremos y prolongados (bajan fuerza, ánimo y hormonas); el whey es práctico pero no imprescindible; las comidas sociales (asado, pizza, helado) van sin culpa. No recomiendes dietas extremas.`;
+const HOLWAY=`Seguí el enfoque del nutricionista deportivo argentino Francis Holway: comida real y fresca (frutas y verduras sin miedo, menos ultraprocesados porque no sacian); plato en tercios (⅓ verduras, ⅓ proteína magra priorizando pescado, pollo y lácteos magros, ⅓ hidratos complejos como arroz integral, papa, batata o legumbres) y, para bajar de peso, más verdura; proteína y fibra como pilares (legumbres, frutas, verduras, cereales integrales, semillas); ningún alimento ni macronutriente es "el enemigo": lo que importa es el total y el exceso sostenido; entrenamiento de fuerza + adherencia. En el entrenamiento: el ejercicio es "el rey" y la nutrición "la reina"; fuerza unas 3 veces por semana, dejando 1-2 repeticiones en reserva en vez de ir al fallo, y cardio suave o HIIT (sirven igual, el que se sostenga). Evitá déficits extremos y prolongados (bajan fuerza, ánimo y hormonas); el whey es práctico pero no imprescindible; las comidas sociales (asado, pizza, helado) van sin culpa. No recomiendes dietas extremas. Para el entrenamiento de fuerza seguí además al preparador físico argentino Ariel Couceiro: calidad de movimiento y técnica completa antes que más peso, ejercicios elegidos por patrón (sentadilla, bisagra de cadera, empujes, tracciones), core como antimovimiento (planchas, Pallof) y progresión en ciclos de 4 semanas.`;
 /* ---------- Peso diario, promedio semanal y ajuste del tope ---------- */
 function wtOf(ds){ const d=days[ds]; return d&&+d.wt>0?+d.wt:0; }
 function avgWt(endDs){ let s=0,c=0; for(let i=0;i<7;i++){ const w=wtOf(addDays(endDs,-i)); if(w){s+=w;c++;} } return c?{avg:s/c,c}:null; }
@@ -2733,6 +2743,14 @@ if(window.visualViewport){ visualViewport.addEventListener("resize",fitSheet); v
 function closeSheet(){ stopScan(); $("sheet").hidden=true; $("backdrop").hidden=true; document.body.style.overflow=""; if(aiAbort) aiAbort.abort(); }
 $("backdrop").onclick=closeSheet;
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("sheet").hidden) closeSheet();});
+// botones dentro de la ventanita: alternativas de ejercicios y ajustes 80/20
+$("sheet").addEventListener("click",e=>{
+  const ag=e.target.closest("[data-altgrp]"); if(ag){ const [i,g]=ag.dataset.altgrp.split(":"); openAlt(+i,g); return; }
+  const ae=e.target.closest("[data-altequip]"); if(ae){ const [i,g,q]=ae.dataset.altequip.split(":"); altEquip=q; openAlt(+i,g); return; }
+  const ap=e.target.closest("[data-altpick]"); if(ap){ applyAlt(+ap.dataset.altpick,ap.dataset.name,ap.dataset.g); return; }
+  const r8m=e.target.closest("[data-r80m]"); if(r8m){ profile.r8020={...(profile.r8020||{}),on:true,meals:+r8m.dataset.r80m}; persistProfile(); open8020Cfg(); render(); return; }
+  const r8=e.target.closest("[data-r80=off]"); if(r8){ profile.r8020={...(profile.r8020||{}),on:false}; persistProfile(); closeSheet(); render(); return; }
+});
 
 /* ---------- Agregar comida ---------- */
 let addMeal="almuerzo", addTab=null, aiAbort=null, aiPhoto=null, aiItems=[];
@@ -3108,6 +3126,15 @@ function lastFor(key,before){
 }
 // Progresión doble: primero repes hasta el tope del rango, después sube el peso y vuelve al mínimo del rango
 function progInc(ex){ const n=norm(ex.name||""); return /mancuern/.test(n)?1:/polea|cable|maquina|máquina|sillon|sillón|prensa|pec deck|jalon|jalón|remo en polea/.test(n)?2.5:2.5; }
+const COU_TOPICS=[
+ ["🧑‍🏫","Quién es Ariel Couceiro","couceiro quien es corposao biografia",`<p><b>Ariel Couceiro González</b> es un preparador físico argentino, fundador del centro <b>CorpoSão</b>, con cerca de 40 años de experiencia en entrenamiento de fuerza. Da formaciones para entrenadores, como su "Entrenamiento Inteligente", y fue docente invitado en varias universidades (entre ellas la Católica de Córdoba y la Nacional de Tucumán) y en el centro de capacitación deportiva de UCES.</p><p>Él mismo se define como un apasionado del entrenamiento de fuerza y obsesivo del movimiento y el rendimiento.</p>`],
+ ["🧱","Calidad de movimiento primero","calidad movimiento tecnica postura lesiones prevencion rango estabilidad diafragma",`<p>Su premisa central: <b>primero moverse bien, después rendir</b>. Busca devolverle a la persona patrones de movimiento sanos antes de perseguir más peso.</p><ul><li>A la pirámide clásica, cuya base es la fuerza, le agrega un cimiento previo: la <b>calidad de movimiento</b>.</li><li>Para él, el sedentarismo, las malas posturas, el dolor, las lesiones viejas o una técnica mal aprendida dejan patrones que hay que corregir.</li><li>Los requisitos que trabaja: <b>estabilidad</b>, articulaciones bien centradas, <b>rango de movimiento</b>, y el diafragma con la presión del abdomen.</li><li>Entrenar bien también es prevenir lesiones y poder seguir entrenando muchos años.</li></ul><p class="muted">En la práctica: si un ejercicio te duele o lo hacés a medias, bajá el peso y hacelo completo y controlado.</p>`],
+ ["🧩","Elegir ejercicios por patrones","patrones movimiento sentadilla bisagra peso muerto empuje traccion core antimovimiento plancha pallof",`<p>Arma las rutinas por <b>patrones de movimiento</b> más que por máquinas: sentadilla, bisagra de cadera (peso muerto), empujes y tracciones.</p><ul><li>El <b>core</b> lo entrena como <b>antimovimiento</b>: el abdomen trabaja resistiendo que el tronco se mueva (planchas, press Pallof), más que haciendo abdominales.</li><li>Su idea es que las <b>piernas generan la fuerza</b> y el tronco la transmite.</li></ul><p class="muted">Por eso las alternativas de Entreno (🔁) respetan el mismo patrón y el mismo músculo: si falta una máquina, cambiás la herramienta, no el trabajo.</p>`],
+ ["🌱","Cómo empezar en fuerza","principiante empezar inicio novato full body cuerpo completo progresion",`<p>Lo que propone en su método para quien recién empieza:</p><ul><li>"Iniciarse" es una <b>etapa</b>, no un nivel, y no significa entrenar suave ni con poco peso.</li><li>Rutinas de <b>cuerpo completo</b>, en días distintos, con pocos ejercicios por día.</li><li>Empezar con <b>peso corporal</b> y ejercicios a una pierna o un brazo, pasando a variantes más difíciles antes de sumar carga.</li><li>Lo que cuenta es la <b>repetición válida</b>: la que sale con buena técnica y tensión.</li><li>Ciclos de <b>4 semanas</b>, progresando en series, repeticiones o variante.</li></ul>`],
+ ["📏","AMRAP: medir si progresás","amrap medir progreso test repeticiones rir reserva",`<p>AMRAP es hacer <b>todas las repeticiones que puedas</b> con buena técnica en una serie. Couceiro lo usa con principiantes como dato objetivo de progreso, y lo prefiere a calcular "repeticiones en reserva", porque al principio todavía no sabés bien cuántas te quedan.</p><p class="muted">Idea práctica: cada 4 semanas, en la última serie de un ejercicio, hacé un AMRAP con el mismo peso y anotá las repes para comparar.</p>`],
+ ["🏋️","Test de 1RM: cuándo sí y cuándo no","1rm rm maximo test fuerza maxima principiante intermedio avanzado brzycki",`<ul><li>Para él no tiene sentido testear el máximo (1RM) en <b>principiantes</b>: con menos de 18 meses de fuerza, mejor no, salvo que estés adaptado a esas cargas.</li><li>Un test solo vale si venís entrenando en ese rango de repes. Su referencia: principiante (0–6 meses) 6–9RM, intermedio (7–18 meses) 4–6RM, avanzado 1–3RM.</li><li>Antes del test, al menos 4 semanas entrenando en ese rango <b>sin llegar al fallo</b>.</li><li>Para estimar el máximo sin arriesgarte, se puede usar una fórmula (Brzycki) con un peso que muevas varias veces.</li></ul>`],
+ ["🍑","Técnica: extensión de cadera en banco romano","gluteo isquios espalda baja lumbar hiperextension ghd banco romano tecnica",`<p>De su serie "Entrenamiento Inteligente": el ejercicio que muchos hacen como "hiperextensiones de espalda" en realidad es una <b>extensión de cadera</b>.</p><ul><li>Empezá con el tronco colgando, relajado.</li><li>Subí desde la cadera, apretando glúteos e isquios, no arqueando la zona lumbar.</li><li>Lo tenés que sentir en <b>glúteos e isquiotibiales</b>; si lo sentís en la espalda baja, lo estás haciendo con la columna.</li></ul>`],
+];
 /* ---------- Holway: guía ---------- */
 const HOL_TOPICS=[
  ["🍽️","El plato en tercios","plato porciones tercios mercedes verduras",`<p>Para un adulto que entrena varias veces por semana y está en un peso sano, propone dividir el plato en tres partes iguales, como el logo de Mercedes-Benz:</p><ul><li><b>⅓ verduras</b> (espinaca, brócoli, calabaza, berenjena, morrón…).</li><li><b>⅓ proteína</b>, mejor magra: pescado, pollo, lácteos descremados, carne magra, huevo.</li><li><b>⅓ hidratos complejos</b>: arroz integral, papa, batata, mandioca, legumbres.</li></ul><p>Si querés bajar de peso, agrandá la parte de verduras.</p>`],
@@ -3128,10 +3155,13 @@ const HOL_TOPICS=[
  ["📱","Redes sociales y mitos","redes instagram tiktok mitos confusion",`<p>Dice que el mensaje que ya está comprobado (frutas, verduras, comida fresca) "no vende" en redes porque es aburrido, y que el algoritmo premia la polémica. Mucha gente le escribe confundida, sin saber a quién creer.</p>`],
  ["🗓️","Cuántas comidas","comidas por dia horarios desayuno cena cuatro",`<p>Como ejemplo práctico propone <b>cuatro comidas por día</b>, estilo mediterráneo y con buena proteína según cuánto te movés. Pero lo que más pesa es el total del día, no el horario.</p>`],
 ];
-let holQ="";
+let holQ="", guiaWho="todos";
+function guideAll(){ return [...COU_TOPICS.map(x=>["cou",...x]),...HOL_TOPICS.map(x=>["hol",...x])]; }
 function renderHolway(){ const el=$("holList"); if(!el) return; const toks=norm(holQ).split(/\s+/).filter(Boolean);
-  const L=HOL_TOPICS.filter(([ic,t,tg,b])=>!toks.length||toks.every(k=>norm(t+" "+tg+" "+b.replace(/<[^>]+>/g," ")).includes(k)));
-  el.innerHTML=L.length?L.map(([ic,t,tg,b],i)=>`<section class="card crwrap"><details${toks.length?" open":""}><summary><span><b style="font-size:16px">${ic} ${t}</b></span><span class="crtog"></span></summary><div class="fguide" style="margin-top:8px">${b}</div></details></section>`).join(""):`<section class="card"><p class="muted" style="margin:0">No encontré nada con “${esc(holQ)}”.</p></section>`;
+  const wc=$("guiaWho"); if(wc) wc.innerHTML=[["todos","Todo"],["hol","🧑‍⚕️ Holway · nutrición"],["cou","🏋️ Couceiro · fuerza"]].map(([k,l])=>`<button class="chip${guiaWho===k?" on":""}" data-guiawho="${k}">${l}</button>`).join("");
+  document.querySelectorAll("[data-src]").forEach(x=>x.hidden=guiaWho!=="todos"&&x.dataset.src!==guiaWho);
+  const L=guideAll().filter(([w,ic,t,tg,b])=>(guiaWho==="todos"||w===guiaWho)&&(!toks.length||toks.every(k=>norm(t+" "+tg+" "+b.replace(/<[^>]+>/g," ")).includes(k))));
+  el.innerHTML=L.length?L.map(([w,ic,t,tg,b])=>`<section class="card crwrap"><details${toks.length?" open":""}><summary><span><b style="font-size:16px">${ic} ${t}</b><span class="sub" style="display:block;margin-top:2px;font-size:12.5px">${w==="hol"?"Francis Holway · nutrición":"Ariel Couceiro · entrenamiento"}</span></span><span class="crtog"></span></summary><div class="fguide" style="margin-top:8px">${b}</div></details></section>`).join(""):`<section class="card"><p class="muted" style="margin:0">No encontré nada con “${esc(holQ)}”.</p></section>`;
   const q=$("holQ"); if(q&&!q.dataset.b){ q.dataset.b=1; q.oninput=()=>{ holQ=q.value; renderHolway(); }; } }
 
 /* ---------- 80/20 ---------- */
@@ -3167,7 +3197,7 @@ function holProgress(){ const t=todayStr(), out=[]; const g=profile||{}; const g
   // estancamientos
   const st=[]; const keys=new Set(); const ds=sessionDates().slice(-12); for(const d of ds) for(const ex of trains[d].ex||[]) keys.add(ex.key);
   for(const k of keys){ const h=[]; let b=addDays(t,1); for(let i=0;i<3;i++){ const x=lastFor(k,b); if(!x) break; h.push(x); b=x.date; } if(h.length===3){ const sc=x=>{const v=validSets(x.ex); return v.length?[Math.max(...v.map(y=>+y.w||0)),v.reduce((a,y)=>a+(+y.r||0),0)]:[0,0];}; const [w0,r0_]=sc(h[0]),[w2,r2]=sc(h[2]); if(w0<=w2&&r0_<=r2&&r0_>0) st.push(h[0].ex.name||k); } }
-  if(st.length) out.push(["fix","📉",`${st.slice(0,3).join(", ")} ${st.length===1?"lleva":"llevan"} 3 entrenos sin avanzar. Holway hoy prefiere dejar 1–2 repeticiones en reserva en vez de ir al fallo: bajá un poco el peso, dormí bien y revisá la proteína.`]);
+  if(st.length) out.push(["fix","📉",`${st.slice(0,3).join(", ")} ${st.length===1?"lleva":"llevan"} 3 entrenos sin avanzar. Holway hoy prefiere dejar 1–2 repeticiones en reserva en vez de ir al fallo, y Couceiro prioriza la técnica completa: bajá un poco el peso, dormí bien, revisá la proteína o cambiálo por una alternativa del mismo músculo (🔁 en Entreno).`]);
   // comida última semana
   let n=0,k=0,p=0,fib=0,leg=0; for(let i=1;i<=7;i++){ const d=days[addDays(t,-i)]; const T=totals(addDays(t,-i)); if(d&&(d.entries||[]).length&&T.kcal>=500){ n++; k+=T.kcal; p+=T.p; if(d.entries.some(e=>e.cat==="verdura"||e.cat==="fruta")) fib++; if(d.entries.some(e=>/lentej|garbanz|poroto|arveja|legumbr/i.test(e.name))) leg++; } }
   if(n>=3){ const ap=p/n, gp=+g.protein||0;
@@ -3188,9 +3218,52 @@ function holProgress(){ const t=todayStr(), out=[]; const g=profile||{}; const g
   return out; }
 function renderHolProg(){ const el=$("holProg"); if(!el) return; const L=holProgress();
   const col={good:"var(--green-ink)",fix:"#b4651d",tip:"var(--muted)"};
-  el.innerHTML=`<div class="card-head"><h2>🧑‍⚕️ Tu progreso según Holway</h2></div><p class="muted" style="margin:0 0 6px;font-size:12.5px">Entreno y comida de los últimos 7 días, mirados con sus criterios.</p>
+  el.innerHTML=`<div class="card-head"><h2>🧑‍⚕️ Tu progreso según Holway y Couceiro</h2></div><p class="muted" style="margin:0 0 6px;font-size:12.5px">Entreno y comida de los últimos 7 días, mirados con sus criterios.</p>
     ${L.map(([k,ic,tx])=>`<div class="fitem" style="align-items:flex-start"><span class="em">${ic}</span><div class="info"><div class="name" style="white-space:normal;font-weight:500;font-size:14px;line-height:1.4;color:${k==="fix"?"inherit":"inherit"}">${k==="good"?"✅ ":k==="fix"?"🔧 ":"💡 "}${tx}</div></div></div>`).join("")}
-    <button class="link" data-goto="holway" style="font-size:13px;margin-top:6px">Ver la guía completa de Holway ›</button>`; }
+    <button class="link" data-guiaopen="todos" style="font-size:13px;margin-top:6px">Ver la guía completa ›</button>`; }
+
+/* ---------- Alternativas de ejercicios (mismo músculo, mismo tipo de movimiento) ---------- */
+// [id, músculo, tipo de trabajo, regex que reconoce el ejercicio, [[nombre, equipo], ...]]
+const ALT_GROUPS=[
+ ["hom-post","Hombro posterior","Aperturas hacia atrás",/vuelos? posterior|pajaro|face pull|deltoides posterior|posteriores/,[["Vuelos posteriores en pec deck (invertido)","máquina"],["Pájaros con mancuernas (inclinado)","mancuernas"],["Face pull en polea con soga","polea"],["Vuelos posteriores en polea cruzada","polea"],["Pájaros acostado boca abajo en banco inclinado","mancuernas"],["Aperturas hacia atrás con banda","banda"]]],
+ ["pec-ap","Pecho","Aperturas (juntar los brazos, aislado)",/pec ?deck|peck|apertura|cruce de polea|crossover|contractora|mariposa|fly/,[["Pec deck (contractora)","máquina"],["Cruce de poleas (altas)","polea"],["Cruce de poleas a la altura del pecho","polea"],["Aperturas con mancuernas en banco plano","mancuernas"],["Aperturas con mancuernas en banco inclinado","mancuernas"],["Aperturas en polea a un brazo","polea"],["Press con mancuernas juntas (squeeze press)","mancuernas"],["Aperturas con banda elástica","banda"]]],
+ ["pec-inc","Pecho alto","Press inclinado",/press inclinado|inclinado con|press superior/,[["Press inclinado con barra","barra"],["Press inclinado con mancuernas","mancuernas"],["Press inclinado en Smith","máquina"],["Press inclinado en máquina","máquina"],["Cruce de poleas de abajo hacia arriba","polea"],["Flexiones con los pies elevados","peso corporal"]]],
+ ["pec-press","Pecho","Press horizontal (empuje)",/press (plano|banca|de banca|en maquina|de pecho)|chest press|press con mancuernas plano|flexiones de brazo|lagartijas/,[["Press plano con barra","barra"],["Press plano con mancuernas","mancuernas"],["Press de pecho en máquina","máquina"],["Press plano en Smith","máquina"],["Press en polea de pie o sentado","polea"],["Flexiones de brazos (con lastre si son fáciles)","peso corporal"]]],
+ ["fondos","Pecho bajo y tríceps","Fondos (empuje hacia abajo)",/fondo|dips|paralelas/,[["Fondos en paralelas","peso corporal"],["Fondos asistidos en máquina","máquina"],["Fondos con banda elástica de asistencia","banda"],["Máquina de fondos sentado","máquina"],["Press cerrado con barra","barra"],["Fondos en banco","peso corporal"]]],
+ ["tri-over","Tríceps","Extensión con el brazo arriba o acostado (estira el tríceps)",/press frances|rompecraneo|skull|extension (de triceps )?(sobre|por encima)|tras nuca|copa/,[["Press francés con barra W, acostado","barra"],["Press francés con mancuernas, acostado","mancuernas"],["Extensión sobre la cabeza con mancuerna (copa)","mancuernas"],["Extensión sobre la cabeza en polea con soga","polea"],["Extensión sobre la cabeza con banda","banda"]]],
+ ["tri-push","Tríceps","Extensión en polea (empujar hacia abajo)",/triceps en polea|extension de triceps en polea|pushdown|polea con (soga|barra)|patada de triceps|jalon de triceps/,[["Tríceps en polea con soga","polea"],["Tríceps en polea con barra recta o V","polea"],["Tríceps en polea a un brazo","polea"],["Patada de tríceps con mancuerna o polea","mancuernas"],["Extensión de tríceps con banda","banda"],["Fondos en banco","peso corporal"]]],
+ ["cuad-comp","Cuádriceps y glúteo","Empuje de piernas (prensa o sentadilla)",/prensa|sentadilla(?! sissy)|squat|hack|bulgara|estocada|zancada|step ?up|subida al cajon/,[["Prensa (45° o sentada)","máquina"],["Sentadilla con barra","barra"],["Sentadilla hack","máquina"],["Sentadilla en Smith","máquina"],["Sentadilla goblet con mancuerna o pesa rusa","mancuernas"],["Sentadilla búlgara","mancuernas"],["Estocadas (zancadas)","mancuernas"],["Subida al cajón (step up)","mancuernas"]]],
+ ["cuad-ais","Cuádriceps","Extensión de rodilla (aislado)",/sillon de cuadriceps|extension de (piernas|cuadriceps|rodilla)|extensiones de cuadriceps|sissy/,[["Sillón de cuádriceps","máquina"],["Sillón de cuádriceps a una pierna","máquina"],["Extensión de rodilla en polea con tobillera","polea"],["Sentadilla sissy (agarrado de algo)","peso corporal"],["Sentadilla española con banda","banda"],["Estocada inversa con la rodilla adelantada","mancuernas"]]],
+ ["isq-curl","Isquiotibiales","Flexión de rodilla (curl femoral)",/isquio|femoral|camilla|curl de piernas|leg curl|nordico/,[["Sillón de isquiotibiales (curl sentado)","máquina"],["Camilla de isquios (curl acostado)","máquina"],["Curl femoral de pie a una pierna","máquina"],["Curl femoral en polea con tobillera","polea"],["Curl con fitball (pelota)","peso corporal"],["Curl nórdico (con alguien que te sostenga los pies)","peso corporal"],["Curl con mancuerna entre los pies, acostado","mancuernas"]]],
+ ["bisagra","Isquios, glúteo y espalda baja","Bisagra de cadera (peso muerto)",/peso muerto|rumano|buenos dias|pull ?through|hiperextension|extension de (cadera|espalda)|ghd|banco romano/,[["Peso muerto rumano con barra","barra"],["Peso muerto rumano con mancuernas","mancuernas"],["Peso muerto rumano a una pierna","mancuernas"],["Pull-through en polea baja","polea"],["Extensión de cadera en banco romano / GHD","peso corporal"],["Buenos días con barra liviana","barra"]]],
+ ["gluteo","Glúteo","Extensión de cadera (empuje de glúteo)",/hip thrust|empuje de cadera|puente de gluteo|patada de gluteo|gluteo en polea|patada en polea/,[["Hip thrust con barra","barra"],["Hip thrust en máquina","máquina"],["Hip thrust en Smith","máquina"],["Puente de glúteos a una pierna","peso corporal"],["Patada de glúteo en polea","polea"],["Hip thrust con banda","banda"]]],
+ ["abd","Glúteo medio y aductores","Abducción y aducción de cadera",/abduc|aduc|abductor|aductor/,[["Máquina de abductores / aductores","máquina"],["Abducción en polea con tobillera","polea"],["Abducción acostado de costado","peso corporal"],["Caminata lateral con banda","banda"],["Plancha copenhague (aductores)","peso corporal"]]],
+ ["gemelo","Gemelos","Elevación de talones",/gemelo|pantorrilla|talones|calf/,[["Gemelos de pie en máquina","máquina"],["Gemelos sentado","máquina"],["Gemelos en prensa","máquina"],["Gemelos en escalón a una pierna con mancuerna","mancuernas"],["Gemelos en Smith","máquina"]]],
+ ["hom-press","Hombro","Press vertical (empujar hacia arriba)",/press militar|press de hombro|press arnold|press (de )?hombros|landmine|shoulder press/,[["Press militar con mancuernas, sentado con respaldo","mancuernas"],["Press militar con barra de pie","barra"],["Press de hombros en máquina","máquina"],["Press de hombros en Smith","máquina"],["Press Arnold","mancuernas"],["Press landmine (barra en una esquina)","barra"],["Flexiones pica (pike)","peso corporal"]]],
+ ["hom-lat","Hombro (lateral)","Elevaciones laterales",/vuelos? lateral|elevacion(es)? lateral|laterales/,[["Vuelos laterales con mancuernas","mancuernas"],["Vuelo lateral en polea baja a un brazo","polea"],["Vuelos laterales en máquina","máquina"],["Vuelos laterales acostado en banco inclinado","mancuernas"],["Elevaciones laterales con banda","banda"]]],
+ ["hom-front","Hombro (frontal)","Elevaciones frontales",/vuelos? frontal|elevacion(es)? frontal|frontales/,[["Vuelos frontales con mancuernas","mancuernas"],["Vuelo frontal con disco","barra"],["Vuelo frontal en polea baja","polea"],["Vuelo frontal con barra","barra"],["Vuelo frontal con banda","banda"]]],
+ ["dorsal","Espalda (dorsal)","Tirón vertical (de arriba hacia abajo)",/jalon|dominada|pull ?up|chin|pullover|polea al pecho|tiron vertical/,[["Jalón al pecho","polea"],["Jalón con agarre neutro (en V)","polea"],["Jalón a un brazo","polea"],["Dominadas (asistidas o con banda)","peso corporal"],["Dominadas negativas (solo la bajada lenta)","peso corporal"],["Pullover en polea alta con brazos rectos","polea"],["Jalón en máquina","máquina"]]],
+ ["remo","Espalda (media)","Remo (tirón horizontal)",/remo|serrucho|row/,[["Remo en polea baja","polea"],["Remo con mancuerna a un brazo (serrucho)","mancuernas"],["Remo con barra inclinado","barra"],["Remo en máquina con pecho apoyado","máquina"],["Remo en barra T","barra"],["Remo con mancuernas en banco inclinado (pecho apoyado)","mancuernas"],["Remo invertido en Smith o barra baja","peso corporal"],["Remo con banda","banda"]]],
+ ["biceps","Bíceps","Curl (flexión de codo)",/curl(?! femoral| de piernas| nordico| con fitball)|scott|biceps|martillo/,[["Curl con barra W","barra"],["Curl con mancuernas alternado","mancuernas"],["Curl en Scott (máquina o banco)","máquina"],["Curl en polea baja con barra","polea"],["Curl inclinado con mancuernas","mancuernas"],["Curl martillo","mancuernas"],["Curl concentrado","mancuernas"],["Curl con banda","banda"]]],
+ ["core","Abdomen y core","Core (antimovimiento y flexión)",/abdomin|crunch|plancha|plank|rueda|pallof|elevacion de piernas|core|oblicuo|bicho muerto|dead bug/,[["Plancha frontal","peso corporal"],["Plancha lateral","peso corporal"],["Press Pallof en polea o banda (antirrotación)","polea"],["Bicho muerto (dead bug)","peso corporal"],["Rueda abdominal","peso corporal"],["Crunch en polea alta de rodillas","polea"],["Elevación de piernas colgado o en paralelas","peso corporal"]]],
+];
+function altGroupOf(name,gid){ if(gid){ const g=ALT_GROUPS.find(x=>x[0]===gid); if(g) return g; } const k=exKey(name||""); const ex=ALT_GROUPS.find(g=>g[4].some(([n])=>exKey(n)===k)); if(ex) return ex; const n=norm(name||""); return ALT_GROUPS.find(g=>g[3].test(n))||null; }
+let altEquip="todos";
+function openAlt(i,gid){ const s=trains[current]; if(!s||!s.ex[i]) return; const ex=s.ex[i];
+  const g=gid==="?"?null:altGroupOf(ex.name,gid||ex.alt);
+  if(!g){ openSheet("🔁 Cambiar ejercicio",`<p class="muted" style="margin:0 0 10px">${gid==="?"?"¿Qué músculo querés trabajar en lugar de":"No reconozco"} “${esc(ex.name)}”${gid==="?"?"?":". ¿Qué músculo trabaja?"}</p><div class="chips">${ALT_GROUPS.map(x=>`<button class="chip" data-altgrp="${i}:${x[0]}">${esc(x[1])} · ${esc(x[2].split(" (")[0])}</button>`).join("")}</div>`); return; }
+  const cur=exKey(ex.name); const eqs=["todos",...new Set(g[4].map(x=>x[1]))];
+  const L=g[4].filter(([n,e])=>{ const k=exKey(n); return k!==cur&&!k.startsWith(cur+" (")&&!cur.startsWith(k+" ("); }).filter(([n,e])=>(altEquip==="todos"||e===altEquip));
+  const inRut=(workout.days.find(d=>d.id===s.dayId)||{exercises:[]}).exercises.some(e=>(e.key||exKey(e.name))===ex.key);
+  openSheet("🔁 Alternativas",`<p style="margin:0 0 2px"><b>${esc(ex.name)}</b></p><p class="muted" style="margin:0 0 10px;font-size:13px">Trabaja <b>${esc(g[1].toLowerCase())}</b> · ${esc(g[2].toLowerCase())}. Estas opciones hacen el mismo trabajo, por si la máquina está ocupada, rota o tu gimnasio no la tiene.</p>
+    <div class="chips" style="margin-bottom:8px">${eqs.map(e=>`<button class="chip${altEquip===e?" on":""}" data-altequip="${i}:${g[0]}:${e}">${e==="todos"?"Todas":e[0].toUpperCase()+e.slice(1)}</button>`).join("")}</div>
+    ${L.length?L.map(([n,e])=>{ const last=lastFor(exKey(n),addDays(current,1)); return `<button class="fitem altpick" data-altpick="${i}" data-g="${g[0]}" data-name="${esc(n)}" style="width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);cursor:pointer"><span class="em">${({máquina:"⚙️",polea:"🪢",mancuernas:"🏋️",barra:"➖","peso corporal":"🤸",banda:"🎗️"})[e]||"🏋️"}</span><div class="info"><div class="name" style="white-space:normal">${esc(n)}</div><div class="meta">${esc(e)}${last?` · última vez ${esc(dShort(last.date))}`:""}</div></div><span style="color:var(--green-ink);font-weight:700">Usar</span></button>`; }).join(""):`<p class="muted">No hay opciones con ese equipo.</p>`}
+    ${inRut?`<label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13.5px"><input type="checkbox" id="altRut" style="width:18px;height:18px"> Cambiarlo también en mi rutina (para las próximas veces)</label>`:""}
+    <p class="muted" style="margin:10px 0 0;font-size:12px">Si cambiás de ejercicio, el peso puede ser distinto: arrancá un poco más liviano y buscá el mismo rango de repes. ¿No era ese músculo? <button class="link" data-altgrp="${i}:?" style="font-size:12px">Elegir otro</button></p>`); }
+function applyAlt(i,name,gid){ const s=trains[current]; if(!s||!s.ex[i]) return; const ex=s.ex[i]; const oldKey=ex.key; const rut=$("altRut")&&$("altRut").checked;
+  ex.name=name; ex.key=exKey(name); if(gid) ex.alt=gid; ex.sets=ex.sets.map(()=>({w:"",r:""}));
+  if(rut){ const d=workout.days.find(x=>x.id===s.dayId); const we=d&&d.exercises.find(e=>(e.key||exKey(e.name))===oldKey); if(we){ we.name=name; we.key=exKey(name); persistWorkout(); } }
+  persistTrain(current); closeSheet(); render(); toast(`Cambiado por ${name}${rut?" (también en tu rutina)":""}`); }
 
 function progSug(ex,last){ if(!last) return {}; const lv=validSets(last.ex); if(!lv.length) return {}; const L=v=>(Math.round(v*10)/10).toLocaleString("es-AR");
   const wts=lv.map(x=>+x.w||0), topW=Math.max(...wts); const rmax=+ex.rmax||0, rmin=+ex.rmin||0;
@@ -3311,7 +3384,7 @@ function renderTrainSession(){
         hint=`<div class="hint${sug.up?" up":""}">Última vez (${esc(clean(fShort.format(fromStr(last.date))))}): ${lv.map(fmtSet).join(" · ")}<br>${sug.txt}${sug.stall?`<br>${sug.stall}`:""}</div>`;
       } else hint=`<div class="hint">Primera vez que lo registrás: elegí un peso con el que llegues al rango${ex.target?` (${esc(ex.target)})`:""} con buena técnica.</div>`;
       const ph=j=>{ if(sug.sets&&sug.sets.length){ const x=sug.sets[j]||sug.sets[sug.sets.length-1]; return {w:x.w?r1(x.w):"",r:x.r}; } const ls=last?validSets(last.ex):[];const x=ls[j]||ls[ls.length-1];return x?{w:+x.w?r1(x.w):"",r:x.r}:{w:"",r:ex.rmin?`${ex.rmin}${ex.rmax&&ex.rmax!==ex.rmin?"–"+ex.rmax:""}`:""};};
-      return `<div class="exblock"><div class="exhead"><div class="info"><b>${esc(ex.name)}</b>${b&&pb&&b.w>pb?`<span class="pr">🏆 Récord</span>`:""}<div class="tmeta" style="font-size:12.5px;color:var(--muted)">${esc(ex.target||"")}</div></div>${ed?`<button class="mv" data-exmv="${i}:-1" ${i?"":"disabled"} aria-label="Subir">↑</button><button class="mv" data-exmv="${i}:1" ${i<s.ex.length-1?"":"disabled"} aria-label="Bajar">↓</button><button class="del" data-rmex="${i}" aria-label="Quitar ejercicio">×</button>`:""}</div>
+      return `<div class="exblock"><div class="exhead"><div class="info"><b>${esc(ex.name)}</b>${b&&pb&&b.w>pb?`<span class="pr">🏆 Récord</span>`:""}<div class="tmeta" style="font-size:12.5px;color:var(--muted)">${esc(ex.target||"")}</div></div><button class="altbtn" data-alt="${i}" aria-label="Alternativas" title="Cambiar por otro ejercicio del mismo músculo">🔁</button>${ed?`<button class="mv" data-exmv="${i}:-1" ${i?"":"disabled"} aria-label="Subir">↑</button><button class="mv" data-exmv="${i}:1" ${i<s.ex.length-1?"":"disabled"} aria-label="Bajar">↓</button><button class="del" data-rmex="${i}" aria-label="Quitar ejercicio">×</button>`:""}</div>
         ${hint}
         <div class="setgrid"><span class="h" style="text-align:center">Serie</span><span class="h">Peso (kg)</span><span class="h">Repes</span><span></span>
         ${ex.sets.map((x,j)=>{const p=ph(j);return `<span class="n">${j+1}</span><input class="input num" data-sw="${i}:${j}" type="number" inputmode="decimal" step="any" min="0" value="${x.w===""||x.w==null?"":x.w}" placeholder="${p.w}"><input class="input num" data-sr="${i}:${j}" data-was="${+x.r>0?x.r:""}" type="number" inputmode="numeric" min="0" value="${x.r===""||x.r==null?"":x.r}" placeholder="${p.r}"><span class="ok${+x.r>0?" on":""}" id="ok-${i}-${j}">${TICK}</span>`}).join("")}
@@ -4138,6 +4211,12 @@ document.addEventListener("click",e=>{
   if(e.target.closest("[data-fastend]")){openFastEnd();return;}
   if(e.target.closest("[data-fastalarm]")){openFastAlarm();return;}
   if(e.target.closest("[data-gotrain]")){ sessClosed.delete(current); setView("entreno"); return; }
+  const gw=e.target.closest("[data-guiawho]"); if(gw){ guiaWho=gw.dataset.guiawho; renderHolway(); return; }
+  const al=e.target.closest("[data-alt]"); if(al){ altEquip="todos"; openAlt(+al.dataset.alt); return; }
+  const ag=e.target.closest("[data-altgrp]"); if(ag){ const [i,g]=ag.dataset.altgrp.split(":"); openAlt(+i,g); return; }
+  const ae=e.target.closest("[data-altequip]"); if(ae){ const [i,g,q]=ae.dataset.altequip.split(":"); altEquip=q; openAlt(+i,g); return; }
+  const ap=e.target.closest("[data-altpick]"); if(ap){ applyAlt(+ap.dataset.altpick,ap.dataset.name,ap.dataset.g); return; }
+  const gl=e.target.closest("[data-guiaopen]"); if(gl){ guiaWho=gl.dataset.guiaopen; setView("holway"); return; }
   const r8=e.target.closest("[data-r80]"); if(r8){ const a=r8.dataset.r80; if(a==="on"){profile.r8020={...(profile.r8020||{}),on:true}; persistProfile(); render();} else if(a==="off"){profile.r8020={...(profile.r8020||{}),on:false}; persistProfile(); closeSheet(); render();} else open8020Cfg(); return; }
   const r8m=e.target.closest("[data-r80m]"); if(r8m){ profile.r8020={...(profile.r8020||{}),on:true,meals:+r8m.dataset.r80m}; persistProfile(); open8020Cfg(); render(); return; }
   const gb=e.target.closest("[data-gusto]"); if(gb){ const d=days[current]; const en=d&&d.entries.find(x=>x.id===gb.dataset.gusto); if(en){ en.g=!isGusto(en); persistDay(current); render(); } return; }
