@@ -161,6 +161,12 @@
   .tabbar button.on{color:var(--green)}
   .tabbar svg{width:22px;height:22px}
   .altbtn{border:1px solid var(--line);background:#fff;border-radius:10px;font-size:15px;padding:4px 7px;flex:none;cursor:pointer;margin-left:6px}
+  .coachbtn{background:#fff;margin:0 0 12px;display:flex;flex-direction:column;align-items:center;gap:2px}
+  .coachbtn small{font-weight:400;font-size:12px;color:var(--muted)}
+  .coachbox{max-height:48vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:2px}
+  .cmsg{max-width:86%;padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+  .cmsg.me{align-self:flex-end;background:var(--green);color:#fff;border-bottom-right-radius:4px}
+  .cmsg.ai{align-self:flex-start;background:#f2efe6;border-bottom-left-radius:4px}
   .gbadge{border:0;background:none;font-size:15px;padding:2px 4px;opacity:.28;filter:grayscale(1);flex:none;cursor:pointer}
   .gbadge.on{opacity:1;filter:none}
   .hsrc{margin:8px 0 0;padding-left:18px;font-size:13.5px;line-height:1.55}
@@ -458,15 +464,16 @@
       <p class="sub num" id="weekSub" style="margin-top:4px"></p>
       <div id="weekChart"></div>
     </section>
+    <button class="add-btn coachbtn" data-coach="comida">💬 Preguntale a la IA sobre tu comida<small>Responde con los criterios de Francis Holway, mirando lo que comiste</small></button>
     <p class="foot">Los valores son aproximados y sirven como guía. Si tenés una condición de salud o un objetivo exigente, consultalo con un/a nutricionista.</p>
   </main>
 
   <!-- ENTRENO -->
   <main id="v-train" class="view" hidden>
     <div id="trainSession"></div>
-    <button class="add-btn" data-guiaopen="entreno" style="margin:0 0 12px;background:#fff">🏋️ Guía de entrenamiento (Couceiro, FitGeneration, Nippard) · 🔁 en un ejercicio = alternativas</button>
     <section class="card" id="exProg"></section>
     <section class="card" id="routineCard"></section>
+    <button class="add-btn coachbtn" data-coach="entreno">💬 Preguntale a la IA sobre tu entrenamiento<small>Responde con Couceiro, FitGeneration y Jeff Nippard, mirando tus entrenos y tu rutina</small></button>
   </main>
 
   <!-- FINANZAS -->
@@ -516,7 +523,7 @@
           <li><b>Comida real.</b> Los ultraprocesados (galletitas, snacks) tienen muchas calorías y casi no llenan: "comés seis y querés seis más".</li>
           <li>Para bajar de peso, cualquier forma funciona si hay <b>déficit</b> y la sostenés: bajar grasas o harinas es preferencia personal. El ayuno intermitente es una herramienta, no una obligación.</li>
           <li><b>Entrená fuerza</b> siempre, para que lo que bajes sea grasa y no músculo. Lo más importante es la <b>adherencia</b>: lo que podés sostener.</li></ul>
-          <p style="margin:8px 0 0"><button class="link" data-guiaopen="hol" style="font-size:13.5px">Ver la guía completa en la pestaña Guía ›</button></p><p class="muted" style="font-size:12.5px">Resumen hecho con entrevistas publicadas de Holway y su libro "¿Mito o realidad? Ocho postulados sobre nutrición que conviene revisar". No reemplaza una consulta con un profesional.</p>
+          <p style="margin:8px 0 0"><button class="link" data-coach="comida" style="font-size:13.5px">💬 Preguntale a la IA sobre esto ›</button></p><p class="muted" style="font-size:12.5px">Resumen hecho con entrevistas publicadas de Holway y su libro "¿Mito o realidad? Ocho postulados sobre nutrición que conviene revisar". No reemplaza una consulta con un profesional.</p>
         </div>
       </details>
     </section>
@@ -636,7 +643,6 @@
     <button data-view="entreno"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>Entreno</button>
     <button data-view="finanzas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 14.5h2"/><path d="M6 6l9-3 1.5 3"/></svg>Finanzas</button>
     <button data-view="progreso"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Progreso</button>
-    <button data-view="holway"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h9a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3Z"/><path d="M17 20a3 3 0 0 0 3-3V6"/><path d="M9 9h4M9 13h4"/></svg>Guía</button>
   </div>
 </nav>
 
@@ -1538,7 +1544,7 @@ function normalizeAll(){
 
 /* ---------- Navegación ---------- */
 function setView(v){
-  if(!VIEWS[v]||v==="semana") v="hoy"; view=v;
+  if(!VIEWS[v]||v==="semana"||v==="holway") v="hoy"; view=v;
   if(v!=="hoy"&&current>todayStr()) current=todayStr();
   document.querySelectorAll(".tabbar button").forEach(b=>b.classList.toggle("on",b.dataset.view===(v==="recetas"?"calorias":v)));
   $("v-hoy").hidden=v!=="hoy"; $("v-cal").hidden=v!=="calorias"; $("v-rec").hidden=v!=="recetas"; $("v-train").hidden=v!=="entreno"; $("v-fin").hidden=v!=="finanzas"; $("v-sem").hidden=v!=="semana"; $("v-prog").hidden=v!=="progreso"; $("v-hol").hidden=v!=="holway";
@@ -3258,7 +3264,7 @@ function renderHolProg(){ const el=$("holProg"); if(!el) return; const L=holProg
   const col={good:"var(--green-ink)",fix:"#b4651d",tip:"var(--muted)"};
   el.innerHTML=`<div class="card-head"><h2>🧑‍⚕️ Tu progreso según tus referentes</h2></div><p class="muted" style="margin:0 0 6px;font-size:12.5px">Entreno y comida de los últimos 7 días, mirados con sus criterios.</p>
     ${L.map(([k,ic,tx])=>`<div class="fitem" style="align-items:flex-start"><span class="em">${ic}</span><div class="info"><div class="name" style="white-space:normal;font-weight:500;font-size:14px;line-height:1.4;color:${k==="fix"?"inherit":"inherit"}">${k==="good"?"✅ ":k==="fix"?"🔧 ":"💡 "}${tx}</div></div></div>`).join("")}
-    <button class="link" data-guiaopen="todos" style="font-size:13px;margin-top:6px">Ver la guía completa ›</button>`; }
+    <button class="link" data-coach="entreno" style="font-size:13px;margin-top:6px">💬 Preguntale a la IA cómo mejorar ›</button>`; }
 
 /* ---------- Alternativas de ejercicios (mismo músculo, mismo tipo de movimiento) ---------- */
 // [id, músculo, tipo de trabajo, regex que reconoce el ejercicio, [[nombre, equipo], ...]]
@@ -3405,6 +3411,52 @@ function openRoutineBuilder(){ const R=rtBuild(); const L=RT_SPLITS[rtDays]; con
 function useRoutine(){ const R=rtBuild(); const prev=clone(workout);
   workout={...workout,days:R.days.map((d,i)=>({id:"rt"+Date.now().toString(36)+i,name:d.name,exercises:d.ex.map((o,j)=>({..._ex(o.s[0],o.sets,o.s[1],o.s[2]),id:"rt"+i+"-"+j+"-"+Date.now().toString(36),key:exKey(o.s[0])}))})),moves:{}};
   trainPick=null; persistWorkout(); closeSheet(); render(); toast(`Rutina de ${R.days.length} días cargada`,"Deshacer",()=>{workout=prev;persistWorkout();render();}); }
+
+/* ---------- Chat con la IA (coach): responde con la guía de referentes + tus datos ---------- */
+let coachLoading=false;
+function coachHist(){ try{ return JSON.parse(localStorage.getItem("cc-coach")||"[]"); }catch(e){ return []; } }
+function coachSave(h){ try{ localStorage.setItem("cc-coach",JSON.stringify(h.slice(-20))); }catch(e){} }
+function guideText(){ return guideAll().map(([w,ic,t,tg,b])=>`[${GUIA_WHO[w]}] ${t}: ${b.replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim()}`).join("\n"); }
+function coachContext(){ const t=todayStr(); const out=[];
+  const ds=sessionDates().filter(d=>d<=t).slice(-3).reverse();
+  out.push(ds.length?"Últimos entrenamientos:\n"+ds.map(d=>{ const s=trains[d]; return `- ${d} (${s.dayName||"entreno"}): `+(s.ex||[]).map(ex=>{ const v=validSets(ex); return `${ex.name} ${v.length?v.map(fmtSet).join(", "):"sin series cargadas"}`; }).join("; "); }).join("\n"):"Todavía no registró entrenamientos.");
+  out.push(workout.days.length?"Su rutina: "+workout.days.map(d=>`${d.name}${d.wdays&&d.wdays.length?" ("+daysLabel(d.wdays)+")":""}: ${d.exercises.map(e=>e.name+" "+tgt(e)).join(", ")}`).join(" | "):"No tiene rutina armada.");
+  const st=[]; for(const k of new Set(ds.flatMap(d=>(trains[d].ex||[]).map(e=>e.key)))){ const ex=(trains[ds[0]].ex||[]).find(e=>e.key===k); if(!ex) continue; const sg=progSug(ex,lastFor(k,addDays(t,1))); if(sg&&sg.stall) st.push(ex.name); } if(st.length) out.push("Ejercicios estancados: "+st.join(", "));
+  let n=0,k=0,p=0; for(let i=1;i<=7;i++){ const T=totals(addDays(t,-i)); if(T.kcal>=500){n++;k+=T.kcal;p+=T.p;} }
+  out.push(`Objetivo: ${profile.goal||"mantener"}. Tope ${profile.kcal||"?"} kcal, meta de proteína ${profile.protein||"?"} g.${n?` Últimos 7 días: ${n} días cargados, promedio ${r0(k/n)} kcal y ${r0(p/n)} g de proteína.`:""}`);
+  const T0=totals(t); if(T0.kcal) out.push(`Hoy lleva ${r0(T0.kcal)} kcal y ${r0(T0.p)} g de proteína.`);
+  if(profile.weight) out.push(`Peso ${profile.weight} kg, altura ${profile.height||"?"} cm, edad ${profile.age||"?"}.`);
+  if(fastCfg()) out.push(`Hace ayuno ${profile.fast.scheme}.`);
+  return out.join("\n"); }
+function coachDraw(){ const el=$("coachMsgs"); if(!el) return; const h=coachHist();
+  el.innerHTML=(h.length?h.map(m=>`<div class="cmsg ${m.r==="u"?"me":"ai"}">${esc(m.t).replace(/\n/g,"<br>")}</div>`).join(""):`<p class="muted" style="margin:0;font-size:13.5px">Preguntame lo que quieras sobre tu entrenamiento o tu comida. Respondo con lo que dicen Holway, Couceiro, FitGeneration y Jeff Nippard, mirando tus entrenos, tu rutina, tus lesiones y lo que comés.</p>`)
+    +(coachLoading?`<div class="cmsg ai"><span class="spinner"></span>Pensando…</div>`:"");
+  el.scrollTop=el.scrollHeight; }
+function openCoach(topic){ const sug=topic==="comida"?["¿Qué ceno hoy para llegar a la proteína?","¿Qué como antes de entrenar?","¿La fruta engorda a la noche?","¿Cómo hago el 80/20 sin pasarme?"]
+    :["¿Cómo me fue en el último entreno?","¿Qué tengo que mejorar para progresar?","¿Qué cambio si me duele la lumbar?","¿Cuántas series de pecho hago por semana?"];
+  openSheet("💬 Preguntale a la IA",`<div id="coachMsgs" class="coachbox"></div>
+    <div class="chips" id="coachSug" style="margin:8px 0 6px">${sug.map(q=>`<button class="chip" data-coachq="${esc(q)}">${esc(q)}</button>`).join("")}</div>
+    <form id="coachForm" style="display:flex;gap:8px"><input class="input" id="coachIn" maxlength="400" placeholder="Escribí tu pregunta…" autocomplete="off"><button class="btn" type="submit" style="width:auto;padding:0 16px">Enviar</button></form>
+    <p class="err" id="coachErr" hidden></p>
+    <p class="muted" style="margin:8px 0 0;font-size:12px">Cada pregunta usa 1 de tus usos de IA del día. Es información general: no reemplaza a un médico, kinesiólogo o nutricionista. ${coachHist().length?`<button class="link" id="coachClear" style="font-size:12px">Borrar la charla</button>`:""}</p>`);
+  coachDraw();
+  $("coachForm").onsubmit=e=>{ e.preventDefault(); coachAsk($("coachIn").value); };
+  $("coachSug").onclick=e=>{ const c=e.target.closest("[data-coachq]"); if(c) coachAsk(c.dataset.coachq); };
+  if($("coachClear")) $("coachClear").onclick=()=>{ coachSave([]); openCoach(topic); }; }
+async function coachAsk(q){ q=String(q||"").trim(); if(!q||coachLoading) return; const h=coachHist(); h.push({r:"u",t:q}); coachSave(h); coachLoading=true; if($("coachIn")) $("coachIn").value=""; if($("coachErr")) $("coachErr").hidden=true; coachDraw();
+  const prev=h.slice(-7,-1).map(m=>(m.r==="u"?"Persona: ":"Vos: ")+m.t).join("\n");
+  const prompt=`Sos el coach de entrenamiento y nutrición de la página "Mi día", argentino, cercano, claro y honesto. Respondé en español rioplatense (voseo), en frases cortas y prácticas (máximo unas 150 palabras), sin markdown ni asteriscos.
+Basate en esta guía de referentes (Francis Holway en nutrición; Ariel Couceiro, FitGeneration y Jeff Nippard en entrenamiento) y nombrá al referente cuando uses algo suyo. Si algo no está en la guía, respondé con evidencia general y aclaralo. No inventes datos de la persona.
+${HOLWAY}${r80Txt()}${injTxt()}
+GUÍA:
+${guideText()}
+DATOS DE LA PERSONA:
+${coachContext()}
+${prev?"CHARLA ANTERIOR:\n"+prev+"\n":""}PREGUNTA: ${q}
+Si hay dolor fuerte, que empeora, que baja por la pierna o con hormigueo, recomendá consultar a un médico o kinesiólogo. Respondé SOLO JSON: {"respuesta":"texto"}`;
+  try{ const r=await askJSON(prompt,{modelTier:"default"}); const a=String((r&&(r.respuesta||r.answer))||"").trim(); if(!a) throw {code:"empty"}; const h2=coachHist(); h2.push({r:"a",t:a}); coachSave(h2); }
+  catch(e){ const h2=coachHist(); h2.pop(); coachSave(h2); if($("coachErr")){ $("coachErr").hidden=false; $("coachErr").textContent=e&&e.code==="unavailable_ai"?"La IA no está disponible acá.":aiErrText(e); } if($("coachIn")) $("coachIn").value=q; }
+  coachLoading=false; coachDraw(); }
 
 function progSug(ex,last){ if(!last) return {}; const lv=validSets(last.ex); if(!lv.length) return {}; const L=v=>(Math.round(v*10)/10).toLocaleString("es-AR");
   const wts=lv.map(x=>+x.w||0), topW=Math.max(...wts); const rmax=+ex.rmax||0, rmin=+ex.rmin||0;
@@ -4361,7 +4413,7 @@ document.addEventListener("click",e=>{
   const ag=e.target.closest("[data-altgrp]"); if(ag){ const [i,g]=ag.dataset.altgrp.split(":"); openAlt(+i,g); return; }
   const ae=e.target.closest("[data-altequip]"); if(ae){ const [i,g,q]=ae.dataset.altequip.split(":"); altEquip=q; openAlt(+i,g); return; }
   const ap=e.target.closest("[data-altpick]"); if(ap){ applyAlt(+ap.dataset.altpick,ap.dataset.name,ap.dataset.g); return; }
-  const gl=e.target.closest("[data-guiaopen]"); if(gl){ guiaWho=gl.dataset.guiaopen; setView("holway"); return; }
+  const co=e.target.closest("[data-coach]"); if(co){ openCoach(co.dataset.coach); return; }
   const r8=e.target.closest("[data-r80]"); if(r8){ const a=r8.dataset.r80; if(a==="on"){profile.r8020={...(profile.r8020||{}),on:true}; persistProfile(); render();} else if(a==="off"){profile.r8020={...(profile.r8020||{}),on:false}; persistProfile(); closeSheet(); render();} else open8020Cfg(); return; }
   const r8m=e.target.closest("[data-r80m]"); if(r8m){ profile.r8020={...(profile.r8020||{}),on:true,meals:+r8m.dataset.r80m}; persistProfile(); open8020Cfg(); render(); return; }
   const gb=e.target.closest("[data-gusto]"); if(gb){ const d=days[current]; const en=d&&d.entries.find(x=>x.id===gb.dataset.gusto); if(en){ en.g=!isGusto(en); persistDay(current); render(); } return; }
