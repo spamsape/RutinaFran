@@ -427,8 +427,13 @@
   .tl-btn.light{background:var(--card);color:var(--ink)}
   .tl-link{margin-top:8px;border:0;background:none;padding:0;text-align:left;font-weight:700;font-size:13px;color:var(--t-y-ink);text-decoration:underline}
   .tl-water{display:flex;gap:3px;margin-top:10px;flex-wrap:wrap}
-  .tl-water button{flex:1 0 9%;min-width:10px;height:28px;border-radius:7px;border:0;padding:0;background:var(--card)}
-  .tl-water button.on{background:var(--t-pro-ink)}
+  .tl-water span{flex:1 0 9%;min-width:8px;height:22px;border-radius:7px;background:var(--card)}
+  .tl-water span.on{background:var(--t-pro-ink)}
+  .tl-wbtns{display:flex;gap:6px;margin-top:auto}
+  .tl-wbtns .tl-btn:first-child{flex:1;background:var(--t-pro-ink)}
+  .tl-wbtns .tl-btn.light{width:44px;font-size:18px}
+  .tl-wbtns .tl-btn:disabled{opacity:.4}
+  .glass.wminus{border-style:dashed;font-weight:800;color:var(--muted);font-size:18px;line-height:1}
   .t-cal2 .steps-pair{justify-content:flex-start;width:100%;margin:0}
   .t-cal2 .steps-pair .steps-in{width:100%}
   .t-cal2 .steps-pair .sp{flex:1;min-width:0}
@@ -663,23 +668,23 @@
   <main id="v-prog" class="view" hidden>
     <section class="card" id="resumen"></section>
     <button class="add-btn" data-wsum="last" style="margin:0 0 12px;background:var(--card)">✨ Consejos de la IA para progresar (resumen semanal)</button>
-    <section class="card" id="holProg"></section>
-    <section class="card" id="weighProg"></section>
-    <section class="card" id="chalCard"></section>
-    <section class="card" id="bodyCard"></section>
     <div id="progTop"></div>
-    <div class="stats" id="stats"></div>
+    <section class="card">
+      <h2>Cumplimiento por tarea</h2>
+      <p class="sub" style="margin-top:4px">Porcentaje de días que cumpliste cada tarea en el período.</p>
+      <div id="perTask"></div>
+    </section>
     <section class="card">
       <h2>Día por día</h2>
       <p class="sub" style="margin-top:4px">Cada cuadrado es un día: más oscuro, más tareas cumplidas.</p>
       <div class="heat" id="heat"></div>
       <div class="legend"><span>Menos</span><i style="background:var(--soft2)"></i><i style="background:#d9d4ff"></i><i style="background:#a99ff0"></i><i style="background:#7266dc"></i><i style="background:var(--green)"></i><span>Todo</span></div>
     </section>
-    <section class="card">
-      <h2>Cumplimiento por tarea</h2>
-      <p class="sub" style="margin-top:4px">Porcentaje de días que cumpliste cada tarea en el período.</p>
-      <div id="perTask"></div>
-    </section>
+    <div class="stats" id="stats"></div>
+    <section class="card" id="weighProg"></section>
+    <section class="card" id="chalCard"></section>
+    <section class="card" id="bodyCard"></section>
+    <section class="card crwrap" id="holProg"></section>
   </main>
   <main id="v-hol" class="view" hidden>
     <section class="card">
@@ -1227,7 +1232,6 @@ function fastMealTimes(now){ const out=[]; for(const ds of [addDays(todayStr(),-
 function fastState(now){ now=now||new Date(); const f=fastCfg(); if(!f) return null; const F=(24-fastWinH(f))*3600e3, W=fastWinH(f)*3600e3;
   const ts=fastMealTimes(now);
   if(ts.length){ const last=ts[ts.length-1]; let ws=ts[0]; for(let i=1;i<ts.length;i++) if(ts[i]-ts[i-1]>=Math.min(F*0.75,8*3600e3)) ws=ts[i];
-    if(+now<ws+W&&last<ws+W) return {open:true,auto:true,close:new Date(ws+W),left:ws+W-now,since:now-ws,W,last:new Date(last),first:new Date(ws)};
     const next=last+F; if(+now<next) return {open:false,auto:true,next:new Date(next),left:next-now,since:now-last,fastLen:F,W,last:new Date(last)};
     return {open:true,auto:true,ready:true,since:now-last,W,last:new Date(last),next:new Date(next)}; }
   return fastStateFixed(now); }
@@ -1267,7 +1271,7 @@ function openFastAlarm(){ const t=fastAlarmTime(); const f=fastCfg(); if(!t||!f)
     profile={...profile,fast:{...profile.fast,notif:true}}; persistProfile(); armFastNotif(); $("faN").textContent="🔔 Aviso de la página: activado ✓"; toast("Te aviso a las "+hhmm(t)); }; }
 function fastBoxHtml(){ const s=fastState(); if(!s) return ""; const f=fastCfg(); const links=`<div class="fb-links">${fastAlarmTime()?`<button class="link" data-fastalarm="1">⏰ Alarma</button>`:""}<button class="link" data-fastguide="1">📖 Cómo hacerlo bien</button>${s.auto?`<button class="link" data-fastend="1">✎ Comí a otra hora</button>`:""}<button class="link" data-fastset="1">Ajustes</button></div>`;
   const lastTxt=s.last?`<p class="muted" style="margin:6px 0 0;font-size:12.5px">Tu última comida cargada: <b>${(s.last.toDateString()===new Date().toDateString()?"hoy":"ayer")} a las ${hhmm(s.last)}</b>. Lo calculo con tu esquema ${esc(f.scheme)} (${24-fastWinH(f)} h de ayuno).</p>`:`<p class="muted" style="margin:6px 0 0;font-size:12.5px">Cuando cargues tus comidas, calculo solo tu próxima ventana. Mientras, uso tu horario fijo.</p>`;
-  if(s.ready) return `<div class="fastbox">🍽️ <b>¡Ya podés comer!</b> Cumpliste tu ayuno a las <b class="num">${hhmm(s.next)}</b> (llevás ${durTxt(s.since)}). Tu ventana de ${fastWinH(f)} h arranca con tu primera comida.${lastTxt}${links}</div>`;
+  if(s.ready) return `<div class="fastbox">🍽️ <b>¡Ya podés comer!</b> Cumpliste tu ayuno a las <b class="num">${hhmm(s.next)}</b> (llevás ${durTxt(s.since)}). Cada vez que cargás una comida, las ${24-fastWinH(f)} h se vuelven a contar desde ahí.${lastTxt}${links}</div>`;
   if(s.open) return `<div class="fastbox">🍽️ <b>Ventana para comer abierta</b> · cierra a las <b class="num">${hhmm(s.close)}</b>, faltan ${durTxt(s.left)}<div class="bar"><i style="width:${Math.min(100,s.since/s.W*100)}%;background:var(--green)"></i></div>${s.first?`<p class="muted" style="margin:6px 0 0;font-size:12.5px">Arrancó con tu primera comida a las ${hhmm(s.first)}. Después de la última, ayunás ${24-fastWinH(f)} h.</p>`:""}${links}</div>`;
   const t=totals(todayStr()); const g=+profile.kcal||2000; const low=t.kcal>0&&t.kcal<g*0.6&&s.since<6*3600e3;
   const dayTxt=s.next.toDateString()===new Date().toDateString()?"hoy":"mañana";
@@ -1732,15 +1736,16 @@ function renderBento(){
     $("blk-fin").innerHTML=`<div class="tl-lab">Finanzas · ${esc(clean(monthLabel(m)).split(" ")[0])}</div><div class="tl-mid num">${money(Math.abs(val))}</div><div class="tl-sub">${lbl}</div><button class="tl-btn light" data-gofinadd="1">+ Gasto</button>`; }
   // agua
   if(V.agua){ const w=(days[current]&&days[current].water)||0, ml=+profile.glassMl||250, gl=+profile.waterL||2, n=Math.max(1,Math.ceil(gl*1000/ml)); const L=x=>(Math.round(x*10)/10).toLocaleString("es-AR");
-    $("blk-agua").innerHTML=`<div class="tl-lab tl-sp"><span>Agua</span><span class="num">${L(w*ml/1000)} / ${L(gl)} L</span></div><div class="tl-water">${Array.from({length:n},(_,i)=>`<button class="${i<w?"on":""}" data-water="${i+1}" aria-label="${i+1} vasos"${fut?" disabled":""}></button>`).join("")}</div>`; }
+    $("blk-agua").innerHTML=`<div class="tl-lab tl-sp"><span>Agua</span><span class="num">${L(w*ml/1000)} / ${L(gl)} L</span></div><div class="tl-water">${Array.from({length:Math.max(n,w)},(_,i)=>`<span class="${i<w?"on":""}"></span>`).join("")}</div>${fut?"":`<div class="tl-wbtns"><button class="tl-btn" data-water="+1">+ 1 vaso</button><button class="tl-btn light" data-water="-1" ${w?"":"disabled"} aria-label="Sacar un vaso">−</button></div>`}`; }
   // ayuno
   if(V.ayuno){ const f=fastCfg(); let h;
     if(!f) h=`<div class="tl-lab">Ayuno</div><div class="tl-mid">Apagado</div><div class="tl-sub">Si no lo hacés, ocultalo con ✏️</div><button class="tl-btn light" data-fastset="1">Activar</button>`;
     else { const st=isT?fastState():null; const sch=(FAST_SCHEMES.find(x=>x[0]===f.scheme)||[f.scheme||""])[0];
       h=!st?`<div class="tl-lab">Ayuno ${esc(sch)}</div><div class="tl-mid">Activo</div><div class="tl-sub">Se sigue en el día de hoy</div>`
+        :st.ready?`<div class="tl-lab">Ayuno ${esc(sch)} · cumplido ✅</div><div class="tl-mid">Ya podés comer</div><div class="tl-sub">desde las ${hhmm(st.next)}</div>`
         :st.open?`<div class="tl-lab">Ayuno ${esc(sch)} · ventana abierta</div><div class="tl-mid">Cerrás ${hhmm(st.close)}</div><div class="tl-sub">quedan ${durTxt(st.left)}</div>`
-        :`<div class="tl-lab">Ayuno ${esc(sch)}</div><div class="tl-mid">Abrís ${hhmm(st.next)}</div><div class="tl-sub">falta ${durTxt(st.left)}</div>`;
-      h+=`<button class="tl-link" data-fastset="1">Ajustes</button>`; }
+        :`<div class="tl-lab">Ayuno ${esc(sch)}${st.last?` · última comida ${hhmm(st.last)}`:""}</div><div class="tl-mid">Comés ${st.next.toDateString()===new Date().toDateString()?"":"mañana "}${hhmm(st.next)}</div><div class="tl-sub">falta ${durTxt(st.left)}</div>`;
+      h+=`<div style="display:flex;gap:12px;flex-wrap:wrap">${st&&st.auto?`<button class="tl-link" data-fastend="1">✎ Comí a otra hora</button>`:""}<button class="tl-link" data-fastset="1">Ajustes</button></div>`; }
     $("blk-ayuno").innerHTML=h; }
   // pasos
   if(V.pasos){ const sg=stepsGoal(); const wk=walkOf(current), bk=bikeOf(current), st=stepsOf(current);
@@ -1894,7 +1899,7 @@ function renderWater(){
   if(!$("waterCfg").open) $("waterCfgBody").innerHTML=`<div class="section-label" style="margin-top:10px">Cuánta agua por día</div><div class="chips" id="wL">${[1.5,2,2.5,3,3.5,4,4.5,5].map(x=>`<button class="chip${x===goalL?" on":""}" data-wl="${x}">${L(x)} L</button>`).join("")}</div>
     <div class="section-label">Tamaño de tu vaso o botella</div><div class="chips" id="wMl">${[200,250,300,350,500,750,1000].map(x=>`<button class="chip${x===ml?" on":""}" data-wml="${x}">${x>=1000?"1 L":x+" ml"}</button>`).join("")}</div>
     <p class="muted" style="margin:0;font-size:12.5px">Con ${L(goalL)} L y vasos de ${ml} ml son <b>${n} vasos</b> por día. Referencia: unos 35 ml por kg de peso, y más si entrenás o hace calor.</p>`;
-  $("glasses").innerHTML=Array.from({length:n},(_,i)=>`<button class="glass${i<w?" on":""}" data-water="${i+1}" aria-label="${i+1} vasos"></button>`).join("");
+  $("glasses").innerHTML=Array.from({length:Math.max(n,w)},(_,i)=>`<button class="glass${i<w?" on":""}" data-water="+1" aria-label="Sumar un vaso"></button>`).join("")+`<button class="glass wminus" data-water="-1" ${w?"":"disabled"} aria-label="Sacar un vaso">−</button>`;
 }
 function renderWeekChart(){
   const goal=+profile.kcal||2000; const list=[];
@@ -3429,9 +3434,11 @@ function holProgress(){ const t=todayStr(), out=[]; const g=profile||{}; const g
   return out; }
 function renderHolProg(){ const el=$("holProg"); if(!el) return; const L=holProgress();
   const col={good:"var(--green-ink)",fix:"#b4651d",tip:"var(--muted)"};
-  el.innerHTML=`<div class="card-head"><h2>🧑‍⚕️ Tu progreso según tus referentes</h2></div><p class="muted" style="margin:0 0 6px;font-size:12.5px">Entreno y comida de los últimos 7 días, mirados con sus criterios.</p>
+  const nf=L.filter(x=>x[0]==="fix").length, ng=L.filter(x=>x[0]==="good").length;
+  el.innerHTML=`<details${holOpen?" open":""} ontoggle="holOpen=this.open"><summary><span><b style="font-size:16px">🧑‍⚕️ Según tus referentes</b><span class="muted" style="display:block;font-size:12.5px;margin-top:2px">✅ ${ng} bien · 🔧 ${nf} para mejorar</span></span><span class="crtog"></span></summary><p class="muted" style="margin:10px 0 6px;font-size:12.5px">Entreno y comida de los últimos 7 días, mirados con sus criterios.</p>
     ${L.map(([k,ic,tx])=>`<div class="fitem" style="align-items:flex-start"><span class="em">${ic}</span><div class="info"><div class="name" style="white-space:normal;font-weight:500;font-size:14px;line-height:1.4;color:${k==="fix"?"inherit":"inherit"}">${k==="good"?"✅ ":k==="fix"?"🔧 ":"💡 "}${tx}</div></div></div>`).join("")}
-    <button class="link" data-coach="entreno" style="font-size:13px;margin-top:6px">💬 Preguntale a la IA cómo mejorar ›</button>`; }
+    <button class="link" data-coach="entreno" style="font-size:13px;margin-top:6px">💬 Preguntale a la IA cómo mejorar ›</button></details>`; }
+let holOpen=false;
 
 /* ---------- Alternativas de ejercicios (mismo músculo, mismo tipo de movimiento) ---------- */
 // [id, músculo, tipo de trabajo, regex que reconoce el ejercicio, [[nombre, equipo], ...]]
@@ -4596,7 +4603,7 @@ document.addEventListener("click",e=>{
   const d=e.target.closest("[data-del]"); if(d){deleteEntry(d.dataset.del);return;}
   const fv=e.target.closest("[data-fav]"); if(fv){toggleFavEntry(fv.dataset.fav);return;}
   const wl=e.target.closest("[data-wl],[data-wml]"); if(wl){ if(wl.dataset.wl) profile.waterL=+wl.dataset.wl; else profile.glassMl=+wl.dataset.wml; persistProfile(); $("waterCfg").open=false; renderWater(); $("waterCfg").open=true; return; }
-  const w=e.target.closest("[data-water]"); if(w){const day=getDay(current);const n=+w.dataset.water;day.water=day.water===n?n-1:n;persistDay(current);renderWater();if(view==="hoy")renderBento();return;}
+  const w=e.target.closest("[data-water]"); if(w){const day=getDay(current);const v=w.dataset.water;day.water=Math.max(0,(day.water||0)+(v==="-1"?-1:1));persistDay(current);renderWater();if(view==="hoy")renderBento();return;}
   const tg=e.target.closest("[data-toggle]"); if(tg){if(current>todayStr()){toast("Las tareas se tachan el mismo día");return;}toggleDaily(tg.dataset.toggle);return;}
   const rd=e.target.closest("[data-rmdaily]"); if(rd){removeTask("d",rd.dataset.rmdaily);return;}
   const rw=e.target.closest("[data-rmweekly]"); if(rw){removeTask("w",rw.dataset.rmweekly);return;}
