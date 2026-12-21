@@ -464,7 +464,7 @@
   <!-- ENTRENO -->
   <main id="v-train" class="view" hidden>
     <div id="trainSession"></div>
-    <button class="add-btn" data-guiaopen="cou" style="margin:0 0 12px;background:#fff">🏋️ Guía de fuerza de Ariel Couceiro · tocá 🔁 en un ejercicio para ver alternativas</button>
+    <button class="add-btn" data-guiaopen="entreno" style="margin:0 0 12px;background:#fff">🏋️ Guía de entrenamiento (Couceiro, FitGeneration, Nippard) · 🔁 en un ejercicio = alternativas</button>
     <section class="card" id="exProg"></section>
     <section class="card" id="routineCard"></section>
   </main>
@@ -579,7 +579,7 @@
   <main id="v-hol" class="view" hidden>
     <section class="card">
       <h2>📘 Guía de referentes</h2>
-      <p class="sub" style="margin-top:4px">Lo que dicen dos referentes argentinos, resumido con mis palabras: <b>Francis Holway</b> en nutrición y <b>Ariel Couceiro</b> en entrenamiento de fuerza. La IA de la página sigue estos criterios.</p>
+      <p class="sub" style="margin-top:4px">Resumido con mis palabras: <b>Francis Holway</b> en nutrición y, en entrenamiento, <b>Ariel Couceiro</b>, <b>FitGeneration</b> y <b>Jeff Nippard</b>. La IA de la página sigue estos criterios.</p>
       <div class="chips" id="guiaWho" style="margin-top:10px"></div>
       <input class="input" id="holQ" placeholder="Buscar: proteína, sentadilla, ayuno, técnica…" style="margin-top:4px">
     </section>
@@ -593,6 +593,23 @@
         <li><a href="https://g-se.com/es/formacion/el-inicio-fuerza-metodo-corposao-t-s6ad8b4079e536" target="_blank" rel="noopener">G-SE: El inicio de la fuerza, método CorpoSão</a></li>
         <li><a href="https://g-se.com/es/lo-que-todo-entrenador-debe-saber-test-de-rm-como-cuando-con-quienes" target="_blank" rel="noopener">G-SE: Test de RM, cómo, cuándo y con quiénes</a></li>
         <li><a href="https://arielcouceiro.online/post/entrenamiento-inteligente-extension-de-cadera-en-ghd" target="_blank" rel="noopener">Entrenamiento Inteligente: extensión de cadera en GHD</a></li>
+      </ul></div>
+      <div data-src="fg"><div class="section-label" style="margin-top:10px">FitGeneration</div><ul class="hsrc">
+        <li><a href="https://fitgeneration.es/cuantas-series-hacer-por-grupo-muscular/" target="_blank" rel="noopener">¿Cuántas series hacer por grupo muscular?</a></li>
+        <li><a href="https://fitgeneration.es/calculadora/volumen-entrenamiento/" target="_blank" rel="noopener">Calculadora de volumen de entrenamiento</a></li>
+        <li><a href="https://fitgeneration.es/volumen-basura/" target="_blank" rel="noopener">Volumen basura en el gimnasio</a></li>
+        <li><a href="https://fitgeneration.es/ranking-rutinas-ganar-musculo/" target="_blank" rel="noopener">Ranking de rutinas para ganar músculo</a></li>
+        <li><a href="https://fitgeneration.es/maximo-volumen-recuperable/" target="_blank" rel="noopener">Máximo volumen recuperable</a></li>
+        <li><a href="https://fitgeneration.es/cuanto-debe-durar-un-entrenamiento-de-pesas/" target="_blank" rel="noopener">¿Cuánto debe durar un entrenamiento de pesas?</a></li>
+        <li><a href="https://fitgeneration.es/entrenar-zona-lumbar/" target="_blank" rel="noopener">Cómo entrenar la zona lumbar</a></li>
+        <li><a href="https://www.health.harvard.edu/pain/three-moves-for-better-spine-health" target="_blank" rel="noopener">Harvard Health: los 3 ejercicios de McGill</a> (no es de FitGeneration)</li>
+      </ul></div>
+      <div data-src="nip"><div class="section-label" style="margin-top:10px">Jeff Nippard</div><ul class="hsrc">
+        <li><a href="https://jeffnippard.com/blogs/news/how-hard-should-you-train-to-build-muscle" target="_blank" rel="noopener">How Hard Should You Train to Build Muscle? (su blog)</a></li>
+        <li><a href="https://www.jeffnippard.com/product/high-frequency-full-body-program" target="_blank" rel="noopener">High Frequency Full Body Program</a></li>
+        <li><a href="https://fitnessvolt.com/jeff-nippard-guide-pure-muscle-growth/" target="_blank" rel="noopener">Fitness Volt: su guía para ganar músculo</a></li>
+        <li><a href="https://generationiron.com/jeff-nippard-how-hard-you-should-train/" target="_blank" rel="noopener">Generation Iron: qué tan duro entrenar</a></li>
+        <li>Canal de YouTube: Jeff Nippard (no pude ver los videos directamente)</li>
       </ul></div>
       <div data-src="hol"><div class="section-label" style="margin-top:10px">Francis Holway</div>
       <ul class="hsrc">
@@ -936,7 +953,7 @@ const EX_SUGG = ["Press banca","Press inclinado con mancuernas","Fondos en paral
 const DEFAULT_ROUTINE = {foods:["Pollo","Atún","Huevo","Carne roja","Palta","Brócoli","Morrón","Zapallito","Papa","Batata","Arroz","Banana","Frutilla","Manzana","Pera"],rules:"Sin harinas. 3 comidas al día: desayuno, almuerzo y cena. De día prefiero salado; a la noche, algo dulce y liviano. Alta en proteína."};
 const MEAL_SHARE = {desayuno:.27,almuerzo:.35,cena:.30,postre:.08};
 // Enfoque de Francis Holway (nutricionista deportivo argentino) que siguen todos los consejos de la IA
-const HOLWAY=`Seguí el enfoque del nutricionista deportivo argentino Francis Holway: comida real y fresca (frutas y verduras sin miedo, menos ultraprocesados porque no sacian); plato en tercios (⅓ verduras, ⅓ proteína magra priorizando pescado, pollo y lácteos magros, ⅓ hidratos complejos como arroz integral, papa, batata o legumbres) y, para bajar de peso, más verdura; proteína y fibra como pilares (legumbres, frutas, verduras, cereales integrales, semillas); ningún alimento ni macronutriente es "el enemigo": lo que importa es el total y el exceso sostenido; entrenamiento de fuerza + adherencia. En el entrenamiento: el ejercicio es "el rey" y la nutrición "la reina"; fuerza unas 3 veces por semana, dejando 1-2 repeticiones en reserva en vez de ir al fallo, y cardio suave o HIIT (sirven igual, el que se sostenga). Evitá déficits extremos y prolongados (bajan fuerza, ánimo y hormonas); el whey es práctico pero no imprescindible; las comidas sociales (asado, pizza, helado) van sin culpa. No recomiendes dietas extremas. Para el entrenamiento de fuerza seguí además al preparador físico argentino Ariel Couceiro: calidad de movimiento y técnica completa antes que más peso, ejercicios elegidos por patrón (sentadilla, bisagra de cadera, empujes, tracciones), core como antimovimiento (planchas, Pallof) y progresión en ciclos de 4 semanas.`;
+const HOLWAY=`Seguí el enfoque del nutricionista deportivo argentino Francis Holway: comida real y fresca (frutas y verduras sin miedo, menos ultraprocesados porque no sacian); plato en tercios (⅓ verduras, ⅓ proteína magra priorizando pescado, pollo y lácteos magros, ⅓ hidratos complejos como arroz integral, papa, batata o legumbres) y, para bajar de peso, más verdura; proteína y fibra como pilares (legumbres, frutas, verduras, cereales integrales, semillas); ningún alimento ni macronutriente es "el enemigo": lo que importa es el total y el exceso sostenido; entrenamiento de fuerza + adherencia. En el entrenamiento: el ejercicio es "el rey" y la nutrición "la reina"; fuerza unas 3 veces por semana, dejando 1-2 repeticiones en reserva en vez de ir al fallo, y cardio suave o HIIT (sirven igual, el que se sostenga). Evitá déficits extremos y prolongados (bajan fuerza, ánimo y hormonas); el whey es práctico pero no imprescindible; las comidas sociales (asado, pizza, helado) van sin culpa. No recomiendes dietas extremas. Para el entrenamiento de fuerza seguí además al preparador físico argentino Ariel Couceiro: calidad de movimiento y técnica completa antes que más peso, ejercicios elegidos por patrón (sentadilla, bisagra de cadera, empujes, tracciones), core como antimovimiento (planchas, Pallof) y progresión en ciclos de 4 semanas. Sumá los criterios de FitGeneration (12 a 20 series efectivas semanales por músculo, cada músculo al menos 2 veces por semana, evitar el "volumen basura") y de Jeff Nippard (la mayoría de las series a 1-3 repes del fallo, tensión y rango completo, progresar sumando repes y después peso).`;
 /* ---------- Peso diario, promedio semanal y ajuste del tope ---------- */
 function wtOf(ds){ const d=days[ds]; return d&&+d.wt>0?+d.wt:0; }
 function avgWt(endDs){ let s=0,c=0; for(let i=0;i<7;i++){ const w=wtOf(addDays(endDs,-i)); if(w){s+=w;c++;} } return c?{avg:s/c,c}:null; }
@@ -1072,7 +1089,7 @@ function openWeekSum(m){ if(!m){ const lw=addDays(mondayOf(todayStr()),-7), L=we
     const top=[]; for(let i=0;i<7;i++) for(const e of ((days[addDays(m,i)]||{}).entries||[])) top.push(e.name);
     const freq=Object.entries(top.reduce((o,n)=>(o[n]=(o[n]||0)+1,o),{})).sort((a,b)=>b[1]-a[1]).slice(0,12).map(([n,c])=>`${n} (${c})`).join(", ");
     const prompt=`Sos un nutricionista y entrenador argentino, cercano y sin culpas. ${HOLWAY}${r80Txt()} Analizá la semana de esta persona y devolvé consejos concretos y realistas, en español rioplatense (voseo), frases cortas.
-Objetivo: ${profile.goal||"mantener"}. Tope de calorías: ${profile.kcal}. Meta de proteína: ${profile.protein} g. Meta de pasos: ${stepsGoal()||"no usa"}. ${fastCfg()?`Hace ayuno ${profile.fast.scheme}.`:""} Reglas propias: ${(routine&&routine.rules)||"ninguna"}.
+Objetivo: ${profile.goal||"mantener"}.${injTxt()} Tope de calorías: ${profile.kcal}. Meta de proteína: ${profile.protein} g. Meta de pasos: ${stepsGoal()||"no usa"}. ${fastCfg()?`Hace ayuno ${profile.fast.scheme}.`:""} Reglas propias: ${(routine&&routine.rules)||"ninguna"}.
 Semana: ${S.logged} de 7 días con comidas cargadas; calorías promedio ${r0(S.avgK)}; días sin pasarse del tope ${S.inTope}/${S.logged}; proteína promedio ${r0(S.avgP)} g; pasos promedio ${r0(S.avgSt)}; entrenamientos ${S.tr}; peso promedio ${S.w?r1(S.w)+" kg":"sin dato"}${S.wPrev?` (semana anterior ${r1(S.wPrev)} kg)`:""}.
 Lo que más comió: ${freq||"sin datos"}.
 ${(()=>{const L=holProgress().filter(x=>x[0]!=="good").map(x=>x[2]);return L.length?"Observaciones automáticas de entreno y comida según Holway: "+L.join(" | "):"";})()}
@@ -2745,9 +2762,13 @@ $("backdrop").onclick=closeSheet;
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("sheet").hidden) closeSheet();});
 // botones dentro de la ventanita: alternativas de ejercicios y ajustes 80/20
 $("sheet").addEventListener("click",e=>{
+  if(e.target.closest("[data-injopen],[data-rt],[data-rtuse],[data-altgrp],[data-altequip],[data-altpick],[data-r80m],[data-r80]")) e.stopPropagation();
   const ag=e.target.closest("[data-altgrp]"); if(ag){ const [i,g]=ag.dataset.altgrp.split(":"); openAlt(+i,g); return; }
   const ae=e.target.closest("[data-altequip]"); if(ae){ const [i,g,q]=ae.dataset.altequip.split(":"); altEquip=q; openAlt(+i,g); return; }
   const ap=e.target.closest("[data-altpick]"); if(ap){ applyAlt(+ap.dataset.altpick,ap.dataset.name,ap.dataset.g); return; }
+  if(e.target.closest("[data-injopen]")){ openInj(true); return; }
+  const rt=e.target.closest("[data-rt]"); if(rt){ const [k,v]=rt.dataset.rt.split(":"); if(k==="min") rtMin=+v; else if(k==="days"){ rtDays=+v; rtSplit=null; } else if(k==="split") rtSplit=+v; else if(k==="goal") rtGoal=v; else rtRest=v; const sc=$("sheet").scrollTop; openRoutineBuilder(); $("sheet").scrollTop=sc; return; }
+  if(e.target.closest("[data-rtuse]")){ useRoutine(); return; }
   const r8m=e.target.closest("[data-r80m]"); if(r8m){ profile.r8020={...(profile.r8020||{}),on:true,meals:+r8m.dataset.r80m}; persistProfile(); open8020Cfg(); render(); return; }
   const r8=e.target.closest("[data-r80=off]"); if(r8){ profile.r8020={...(profile.r8020||{}),on:false}; persistProfile(); closeSheet(); render(); return; }
 });
@@ -3126,6 +3147,22 @@ function lastFor(key,before){
 }
 // Progresión doble: primero repes hasta el tope del rango, después sube el peso y vuelve al mínimo del rango
 function progInc(ex){ const n=norm(ex.name||""); return /mancuern/.test(n)?1:/polea|cable|maquina|máquina|sillon|sillón|prensa|pec deck|jalon|jalón|remo en polea/.test(n)?2.5:2.5; }
+const FG_TOPICS=[
+ ["🌐","Qué es FitGeneration","fitgeneration quien es web",`<p><b>FitGeneration</b> (fitgeneration.es) es un sitio español de entrenamiento y nutrición que explica cada tema con estudios: cuántas series hacer, cuánto descansar, qué rutina elegir. Tiene calculadoras, como la de volumen de entrenamiento.</p>`],
+ ["📊","Cuántas series por semana","volumen series semanales grupo muscular cuantas series hipertrofia minimo",`<ul><li>Lo mínimo para empezar a ganar músculo ronda las <b>10–12 series efectivas por músculo por semana</b>.</li><li>Lo óptimo, según los estudios que citan, está entre <b>12 y 20 series semanales</b>; en gente con mucha experiencia, hasta unas 22.</li><li>Más series dan más resultado solo hasta un punto (cerca de 25): cada serie extra suma menos que la anterior.</li><li>Una serie "efectiva" es una que termina relativamente cerca del fallo, con buena técnica.</li></ul>`],
+ ["🗑️","Volumen basura","volumen basura series de mas calidad intencion",`<p>Sumar series "por sumar" no sirve: si las hacés sin intención, lejos del fallo o con mala técnica, pasan 45 minutos y casi nada estimula el músculo. Primero calidad en cada serie; después, si querés más, subí el volumen de a poco (~10–20% por semana como máximo).</p>`],
+ ["📅","Frecuencia: 2 veces por semana","frecuencia veces por semana rutina split dias",`<ul><li>Conviene repartir las series de cada músculo en <b>al menos 2 días por semana</b>: menos daño por sesión y cada serie rinde más.</li><li>Entrenar cada músculo una sola vez por semana (la clásica rutina "un músculo por día") no parece lo mejor.</li><li>En una sesión, entre 7 y 11 series de calidad por músculo suele ser lo indicado.</li></ul>`],
+ ["⏱️","Cuánto dura un entreno","duracion tiempo entreno sesion descanso minutos",`<p>Para FitGeneration no hay una duración ideal fija: depende del tiempo que tengas, tu nivel, tu objetivo y sobre todo de la <b>fatiga</b>. Si necesitás descansar más entre series, la sesión se alarga, y eso está bien.</p><p class="muted">En la página: Entreno → Mi rutina → "📋 Armá tu rutina según tu tiempo" calcula qué entra en 40, 55, 60, 75 o 90 minutos.</p>`],
+ ["🩹","Entrenar con dolor lumbar","lumbar espalda baja dolor lesion hernia mcgill bracing",`<ul><li>Para FitGeneration, tener dolor lumbar <b>no es lo mismo que tener la espalda débil</b>, y el entrenamiento de fuerza bien dosificado suele ayudar.</li><li>En la mayoría de los ejercicios, la zona lumbar no necesita más movimiento sino <b>capacidad de mantener su posición</b> mientras hacés fuerza: el "bracing" (apretar el abdomen como si te fueran a pegar).</li><li>El riesgo no depende solo de cuánto peso levantás, sino de la carga comparada con lo que tu espalda tolera hoy: subí de a poco.</li></ul><p class="muted">Aparte (no es de FitGeneration): el especialista en columna Stuart McGill propone 3 ejercicios de estabilidad (curl-up, plancha lateral y bird dog) que se suelen usar como entrada en calor. En la página, cargá tu dolor en Entreno → 🩹 y las rutinas cambian los ejercicios que más cargan la zona. Si el dolor baja por la pierna, hay hormigueo o empeora, consultá a un médico o kinesiólogo.</p>`],
+ ["🔢","Repeticiones para ganar músculo","repeticiones rango reps hipertrofia fuerza 5 6",`<p>Para hipertrofia sirve un rango amplio. En sus artículos no recomiendan bajar seguido de <b>5–6 repeticiones</b> si el objetivo es ganar músculo: con muy pocas repes, cada serie te deja pocas repeticiones "efectivas".</p>`],
+];
+const NIP_TOPICS=[
+ ["🎥","Quién es Jeff Nippard","nippard quien es youtube canal",`<p><b>Jeff Nippard</b> es un culturista natural y powerlifter canadiense con un canal de YouTube de millones de suscriptores, donde explica el entrenamiento a partir de la investigación científica. También vende programas de entrenamiento.</p>`],
+ ["🎯","Qué tan cerca del fallo","fallo rir repeticiones en reserva intensidad esfuerzo",`<ul><li><b>Principiante</b> (menos de un año): dejá <b>1 a 3 repes en reserva</b> en la mayoría de las series.</li><li>Intermedio o avanzado: la mayoría de las series entre 0 y 3 repes en reserva.</li><li>Cita un estudio donde llegar al fallo total o frenar a 1–2 repes del fallo dio un crecimiento parecido.</li><li>En los ejercicios pesados (sentadilla, peso muerto, press banca) él mismo frena un par de repes antes del fallo, incluso en la última serie.</li><li>Aun así recomienda llegar al fallo alguna vez (en ejercicios seguros, como máquinas), para aprender cómo se siente.</li></ul>`],
+ ["💪","La tensión es lo que hace crecer","tension mecanica hipertrofia crecer rango repeticiones",`<p>Entre sus criterios para ganar músculo pone primero la <b>tensión</b> sobre el músculo: cargas desafiantes, buena técnica y rango completo. El músculo puede crecer con un rango de repeticiones amplio, siempre que el esfuerzo sea alto.</p>`],
+ ["🗓️","Qué rutina (split) elegir","split rutina full body torso pierna ppl ulppl pplul frecuencia",`<ul><li>Usa varias estructuras: <b>full body</b>, <b>torso/pierna</b>, <b>empuje/tirón/piernas</b> y mezclas de 5 días como <b>ULPPL</b> (torso, pierna, empuje, tirón, piernas).</li><li>A favor del full body: como hacés 1 o 2 ejercicios por músculo en cada sesión, llegás <b>más fresco y más fuerte</b> a cada uno.</li><li>Más que el split, importa entrenar cada músculo con frecuencia y llegar al volumen semanal.</li></ul>`],
+ ["📈","Progresar semana a semana","progresion sobrecarga progresiva subir repes peso",`<p>Un ejemplo que usa: mismo peso y <b>una repetición más por semana</b> (10, 11, 12, 13 repes) hasta llegar al tope del rango; ahí subís el peso y volvés a empezar. Es la misma lógica que usa la página en Entreno para sugerirte el peso y las repes de hoy.</p>`],
+];
 const COU_TOPICS=[
  ["🧑‍🏫","Quién es Ariel Couceiro","couceiro quien es corposao biografia",`<p><b>Ariel Couceiro González</b> es un preparador físico argentino, fundador del centro <b>CorpoSão</b>, con cerca de 40 años de experiencia en entrenamiento de fuerza. Da formaciones para entrenadores, como su "Entrenamiento Inteligente", y fue docente invitado en varias universidades (entre ellas la Católica de Córdoba y la Nacional de Tucumán) y en el centro de capacitación deportiva de UCES.</p><p>Él mismo se define como un apasionado del entrenamiento de fuerza y obsesivo del movimiento y el rendimiento.</p>`],
  ["🧱","Calidad de movimiento primero","calidad movimiento tecnica postura lesiones prevencion rango estabilidad diafragma",`<p>Su premisa central: <b>primero moverse bien, después rendir</b>. Busca devolverle a la persona patrones de movimiento sanos antes de perseguir más peso.</p><ul><li>A la pirámide clásica, cuya base es la fuerza, le agrega un cimiento previo: la <b>calidad de movimiento</b>.</li><li>Para él, el sedentarismo, las malas posturas, el dolor, las lesiones viejas o una técnica mal aprendida dejan patrones que hay que corregir.</li><li>Los requisitos que trabaja: <b>estabilidad</b>, articulaciones bien centradas, <b>rango de movimiento</b>, y el diafragma con la presión del abdomen.</li><li>Entrenar bien también es prevenir lesiones y poder seguir entrenando muchos años.</li></ul><p class="muted">En la práctica: si un ejercicio te duele o lo hacés a medias, bajá el peso y hacelo completo y controlado.</p>`],
@@ -3156,12 +3193,13 @@ const HOL_TOPICS=[
  ["🗓️","Cuántas comidas","comidas por dia horarios desayuno cena cuatro",`<p>Como ejemplo práctico propone <b>cuatro comidas por día</b>, estilo mediterráneo y con buena proteína según cuánto te movés. Pero lo que más pesa es el total del día, no el horario.</p>`],
 ];
 let holQ="", guiaWho="todos";
-function guideAll(){ return [...COU_TOPICS.map(x=>["cou",...x]),...HOL_TOPICS.map(x=>["hol",...x])]; }
+function guideAll(){ return [...COU_TOPICS.map(x=>["cou",...x]),...NIP_TOPICS.map(x=>["nip",...x]),...FG_TOPICS.map(x=>["fg",...x]),...HOL_TOPICS.map(x=>["hol",...x])]; }
+const GUIA_WHO={hol:"Francis Holway · nutrición",cou:"Ariel Couceiro · fuerza",fg:"FitGeneration · entrenamiento",nip:"Jeff Nippard · entrenamiento"};
 function renderHolway(){ const el=$("holList"); if(!el) return; const toks=norm(holQ).split(/\s+/).filter(Boolean);
-  const wc=$("guiaWho"); if(wc) wc.innerHTML=[["todos","Todo"],["hol","🧑‍⚕️ Holway · nutrición"],["cou","🏋️ Couceiro · fuerza"]].map(([k,l])=>`<button class="chip${guiaWho===k?" on":""}" data-guiawho="${k}">${l}</button>`).join("");
-  document.querySelectorAll("[data-src]").forEach(x=>x.hidden=guiaWho!=="todos"&&x.dataset.src!==guiaWho);
-  const L=guideAll().filter(([w,ic,t,tg,b])=>(guiaWho==="todos"||w===guiaWho)&&(!toks.length||toks.every(k=>norm(t+" "+tg+" "+b.replace(/<[^>]+>/g," ")).includes(k))));
-  el.innerHTML=L.length?L.map(([w,ic,t,tg,b])=>`<section class="card crwrap"><details${toks.length?" open":""}><summary><span><b style="font-size:16px">${ic} ${t}</b><span class="sub" style="display:block;margin-top:2px;font-size:12.5px">${w==="hol"?"Francis Holway · nutrición":"Ariel Couceiro · entrenamiento"}</span></span><span class="crtog"></span></summary><div class="fguide" style="margin-top:8px">${b}</div></details></section>`).join(""):`<section class="card"><p class="muted" style="margin:0">No encontré nada con “${esc(holQ)}”.</p></section>`;
+  const wc=$("guiaWho"); if(wc) wc.innerHTML=[["todos","Todo"],["entreno","🏋️ Entrenamiento"],["hol","🧑‍⚕️ Holway"],["cou","Couceiro"],["fg","FitGeneration"],["nip","Jeff Nippard"]].map(([k,l])=>`<button class="chip${guiaWho===k?" on":""}" data-guiawho="${k}">${l}</button>`).join("");
+  document.querySelectorAll("[data-src]").forEach(x=>x.hidden=!(guiaWho==="todos"||x.dataset.src===guiaWho||(guiaWho==="entreno"&&x.dataset.src!=="hol")));
+  const L=guideAll().filter(([w,ic,t,tg,b])=>(guiaWho==="todos"||w===guiaWho||(guiaWho==="entreno"&&w!=="hol"))&&(!toks.length||toks.every(k=>norm(t+" "+tg+" "+b.replace(/<[^>]+>/g," ")).includes(k))));
+  el.innerHTML=L.length?L.map(([w,ic,t,tg,b])=>`<section class="card crwrap"><details${toks.length?" open":""}><summary><span><b style="font-size:16px">${ic} ${t}</b><span class="sub" style="display:block;margin-top:2px;font-size:12.5px">${GUIA_WHO[w]}</span></span><span class="crtog"></span></summary><div class="fguide" style="margin-top:8px">${b}</div></details></section>`).join(""):`<section class="card"><p class="muted" style="margin:0">No encontré nada con “${esc(holQ)}”.</p></section>`;
   const q=$("holQ"); if(q&&!q.dataset.b){ q.dataset.b=1; q.oninput=()=>{ holQ=q.value; renderHolway(); }; } }
 
 /* ---------- 80/20 ---------- */
@@ -3218,7 +3256,7 @@ function holProgress(){ const t=todayStr(), out=[]; const g=profile||{}; const g
   return out; }
 function renderHolProg(){ const el=$("holProg"); if(!el) return; const L=holProgress();
   const col={good:"var(--green-ink)",fix:"#b4651d",tip:"var(--muted)"};
-  el.innerHTML=`<div class="card-head"><h2>🧑‍⚕️ Tu progreso según Holway y Couceiro</h2></div><p class="muted" style="margin:0 0 6px;font-size:12.5px">Entreno y comida de los últimos 7 días, mirados con sus criterios.</p>
+  el.innerHTML=`<div class="card-head"><h2>🧑‍⚕️ Tu progreso según tus referentes</h2></div><p class="muted" style="margin:0 0 6px;font-size:12.5px">Entreno y comida de los últimos 7 días, mirados con sus criterios.</p>
     ${L.map(([k,ic,tx])=>`<div class="fitem" style="align-items:flex-start"><span class="em">${ic}</span><div class="info"><div class="name" style="white-space:normal;font-weight:500;font-size:14px;line-height:1.4;color:${k==="fix"?"inherit":"inherit"}">${k==="good"?"✅ ":k==="fix"?"🔧 ":"💡 "}${tx}</div></div></div>`).join("")}
     <button class="link" data-guiaopen="todos" style="font-size:13px;margin-top:6px">Ver la guía completa ›</button>`; }
 
@@ -3245,7 +3283,7 @@ const ALT_GROUPS=[
  ["dorsal","Espalda (dorsal)","Tirón vertical (de arriba hacia abajo)",/jalon|dominada|pull ?up|chin|pullover|polea al pecho|tiron vertical/,[["Jalón al pecho","polea"],["Jalón con agarre neutro (en V)","polea"],["Jalón a un brazo","polea"],["Dominadas (asistidas o con banda)","peso corporal"],["Dominadas negativas (solo la bajada lenta)","peso corporal"],["Pullover en polea alta con brazos rectos","polea"],["Jalón en máquina","máquina"]]],
  ["remo","Espalda (media)","Remo (tirón horizontal)",/remo|serrucho|row/,[["Remo en polea baja","polea"],["Remo con mancuerna a un brazo (serrucho)","mancuernas"],["Remo con barra inclinado","barra"],["Remo en máquina con pecho apoyado","máquina"],["Remo en barra T","barra"],["Remo con mancuernas en banco inclinado (pecho apoyado)","mancuernas"],["Remo invertido en Smith o barra baja","peso corporal"],["Remo con banda","banda"]]],
  ["biceps","Bíceps","Curl (flexión de codo)",/curl(?! femoral| de piernas| nordico| con fitball)|scott|biceps|martillo/,[["Curl con barra W","barra"],["Curl con mancuernas alternado","mancuernas"],["Curl en Scott (máquina o banco)","máquina"],["Curl en polea baja con barra","polea"],["Curl inclinado con mancuernas","mancuernas"],["Curl martillo","mancuernas"],["Curl concentrado","mancuernas"],["Curl con banda","banda"]]],
- ["core","Abdomen y core","Core (antimovimiento y flexión)",/abdomin|crunch|plancha|plank|rueda|pallof|elevacion de piernas|core|oblicuo|bicho muerto|dead bug/,[["Plancha frontal","peso corporal"],["Plancha lateral","peso corporal"],["Press Pallof en polea o banda (antirrotación)","polea"],["Bicho muerto (dead bug)","peso corporal"],["Rueda abdominal","peso corporal"],["Crunch en polea alta de rodillas","polea"],["Elevación de piernas colgado o en paralelas","peso corporal"]]],
+ ["core","Abdomen y core","Core (antimovimiento y flexión)",/abdomin|crunch|plancha|plank|rueda|pallof|elevacion de piernas|core|oblicuo|bicho muerto|dead bug/,[["Plancha frontal","peso corporal"],["Plancha lateral","peso corporal"],["Bird dog","peso corporal"],["Curl-up de McGill","peso corporal"],["Press Pallof en polea o banda (antirrotación)","polea"],["Bicho muerto (dead bug)","peso corporal"],["Rueda abdominal","peso corporal"],["Crunch en polea alta de rodillas","polea"],["Elevación de piernas colgado o en paralelas","peso corporal"]]],
 ];
 function altGroupOf(name,gid){ if(gid){ const g=ALT_GROUPS.find(x=>x[0]===gid); if(g) return g; } const k=exKey(name||""); const ex=ALT_GROUPS.find(g=>g[4].some(([n])=>exKey(n)===k)); if(ex) return ex; const n=norm(name||""); return ALT_GROUPS.find(g=>g[3].test(n))||null; }
 let altEquip="todos";
@@ -3257,13 +3295,116 @@ function openAlt(i,gid){ const s=trains[current]; if(!s||!s.ex[i]) return; const
   const inRut=(workout.days.find(d=>d.id===s.dayId)||{exercises:[]}).exercises.some(e=>(e.key||exKey(e.name))===ex.key);
   openSheet("🔁 Alternativas",`<p style="margin:0 0 2px"><b>${esc(ex.name)}</b></p><p class="muted" style="margin:0 0 10px;font-size:13px">Trabaja <b>${esc(g[1].toLowerCase())}</b> · ${esc(g[2].toLowerCase())}. Estas opciones hacen el mismo trabajo, por si la máquina está ocupada, rota o tu gimnasio no la tiene.</p>
     <div class="chips" style="margin-bottom:8px">${eqs.map(e=>`<button class="chip${altEquip===e?" on":""}" data-altequip="${i}:${g[0]}:${e}">${e==="todos"?"Todas":e[0].toUpperCase()+e.slice(1)}</button>`).join("")}</div>
-    ${L.length?L.map(([n,e])=>{ const last=lastFor(exKey(n),addDays(current,1)); return `<button class="fitem altpick" data-altpick="${i}" data-g="${g[0]}" data-name="${esc(n)}" style="width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);cursor:pointer"><span class="em">${({máquina:"⚙️",polea:"🪢",mancuernas:"🏋️",barra:"➖","peso corporal":"🤸",banda:"🎗️"})[e]||"🏋️"}</span><div class="info"><div class="name" style="white-space:normal">${esc(n)}</div><div class="meta">${esc(e)}${last?` · última vez ${esc(dShort(last.date))}`:""}</div></div><span style="color:var(--green-ink);font-weight:700">Usar</span></button>`; }).join(""):`<p class="muted">No hay opciones con ese equipo.</p>`}
+    ${L.length?[...L].sort((x,y)=>{const r=v=>{const c=injCheck(v[0]);return c?(c.lvl==="avoid"?2:1):0;};return r(x)-r(y);}).map(([n,e])=>{ const last=lastFor(exKey(n),addDays(current,1)); const ic=injCheck(n); return `<button class="fitem altpick" data-altpick="${i}" data-g="${g[0]}" data-name="${esc(n)}" style="width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);cursor:pointer"><span class="em">${({máquina:"⚙️",polea:"🪢",mancuernas:"🏋️",barra:"➖","peso corporal":"🤸",banda:"🎗️"})[e]||"🏋️"}</span><div class="info"><div class="name" style="white-space:normal">${esc(n)}</div><div class="meta">${esc(e)}${last?` · última vez ${esc(dShort(last.date))}`:""}${ic?` · ${ic.lvl==="avoid"?"🩹 mejor evitarlo":"⚠️ con cuidado"} por tu ${esc(injShort(ic.inj))}`:""}</div></div><span style="color:var(--green-ink);font-weight:700">Usar</span></button>`; }).join(""):`<p class="muted">No hay opciones con ese equipo.</p>`}
     ${inRut?`<label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13.5px"><input type="checkbox" id="altRut" style="width:18px;height:18px"> Cambiarlo también en mi rutina (para las próximas veces)</label>`:""}
     <p class="muted" style="margin:10px 0 0;font-size:12px">Si cambiás de ejercicio, el peso puede ser distinto: arrancá un poco más liviano y buscá el mismo rango de repes. ¿No era ese músculo? <button class="link" data-altgrp="${i}:?" style="font-size:12px">Elegir otro</button></p>`); }
 function applyAlt(i,name,gid){ const s=trains[current]; if(!s||!s.ex[i]) return; const ex=s.ex[i]; const oldKey=ex.key; const rut=$("altRut")&&$("altRut").checked;
   ex.name=name; ex.key=exKey(name); if(gid) ex.alt=gid; ex.sets=ex.sets.map(()=>({w:"",r:""}));
   if(rut){ const d=workout.days.find(x=>x.id===s.dayId); const we=d&&d.exercises.find(e=>(e.key||exKey(e.name))===oldKey); if(we){ we.name=name; we.key=exKey(name); persistWorkout(); } }
   persistTrain(current); closeSheet(); render(); toast(`Cambiado por ${name}${rut?" (también en tu rutina)":""}`); }
+
+/* ---------- Lesiones y dolores ---------- */
+// [id, nombre, evitar (se cambia por otra opción del mismo músculo), con cuidado (se deja con una nota), consejo]
+const INJ=[
+ ["lumbar","Dolor lumbar (espalda baja)",/sentadilla con barra|peso muerto (rumano )?con barra|peso muerto$|buenos dias|remo con barra|remo en barra t|press militar con barra|rueda abdominal|elevacion de piernas colgado|crunch en polea/,/prensa|sentadilla hack|sentadilla en smith|peso muerto rumano con mancuernas|peso muerto rumano a una pierna|hip thrust|banco romano|ghd|sentadilla bulgara|sentadilla goblet|serrucho|pull-through|estocada/,"Priorizá máquinas y ejercicios con el pecho o la espalda apoyados, apretá el abdomen antes de cada repe (bracing) y no redondees la espalda al bajar. Como entrada en calor sirven los 3 de McGill: curl-up, plancha lateral y bird dog."],
+ ["rodilla","Dolor de rodilla",/sentadilla sissy|sentadilla espanola|estocada inversa con la rodilla adelantada|estocadas|zancada/,/sillon de cuadriceps|prensa|sentadilla|hack|subida al cajon/,"Usá un rango sin dolor (por ejemplo, en el sillón de cuádriceps no bajes del todo), subí la carga de a poco y preferí la prensa o la sentadilla hack con control a los saltos o estocadas."],
+ ["hombro","Dolor de hombro",/fondos en paralelas|fondos en banco|press militar con barra|vuelo frontal con barra|flexiones pica/,/press plano con barra|press inclinado con barra|press militar|press arnold|press de hombros|dominadas|vuelos laterales|vuelo lateral|pec deck|aperturas con mancuernas|press frances/,"Preferí mancuernas o máquinas antes que barra (dejan mover el hombro más libre), no bajes de más en press y aperturas, y en las laterales no subas más arriba de la altura del hombro. Los face pull y pájaros suelen venir bien."],
+ ["codo","Dolor de codo",/press frances con barra/,/press frances|extension sobre la cabeza|curl con barra|curl en scott|fondos/,"Probá agarres neutros (martillo, soga, barra W) y bajá el peso de los ejercicios de tríceps por encima de la cabeza."],
+ ["muneca","Dolor de muñeca",/flexiones de brazos|flexiones con los pies/,/press plano con barra|press inclinado con barra|curl con barra|press frances con barra/,"Mancuernas o máquinas con agarre neutro, muñeca recta (no doblada hacia atrás) y muñequeras en los press pesados."],
+];
+function injList(){ return ((profile.inj&&profile.inj.list)||[]).map(id=>INJ.find(x=>x[0]===id)).filter(Boolean); }
+function injCheck(name){ const n=norm(name||""); const L=injList(); const av=L.find(x=>x[2].test(n)); if(av) return {lvl:"avoid",inj:av}; const ca=L.find(x=>x[3].test(n)); return ca?{lvl:"care",inj:ca}:null; }
+function injShort(x){ return x[1].split(" (")[0].toLowerCase(); }
+function injTxt(){ const L=injList(), note=(profile.inj&&profile.inj.note||"").trim(); if(!L.length&&!note) return ""; return ` La persona tiene: ${[...L.map(x=>x[1]),note].filter(Boolean).join("; ")}. Tenelo en cuenta: proponé variantes más amables para esa zona, sin prohibir el entrenamiento de fuerza, y sugerí consultar a un kinesiólogo o médico si el dolor empeora.`; }
+function openInj(fromRt){ const sel=new Set((profile.inj&&profile.inj.list)||[]);
+  openSheet("🩹 Lesiones o dolores",`<p class="muted" style="margin:0 0 10px;font-size:13.5px">Marcá lo que te molesta. En las rutinas armadas y en las alternativas 🔁 cambio los ejercicios que más cargan esa zona por otros del mismo músculo, y marco con ⚠️ los que podés hacer con cuidado.</p>
+    <div class="chips" id="injChips">${INJ.map(x=>`<button class="chip${sel.has(x[0])?" on":""}" data-inj="${x[0]}">${esc(x[1])}</button>`).join("")}</div>
+    <div class="section-label" style="margin-top:10px">Otra lesión o detalle (opcional)</div><input class="input" id="injNote" maxlength="120" placeholder="Ej.: hernia de disco L5, me operé el menisco…" value="${esc((profile.inj&&profile.inj.note)||"")}">
+    <p class="muted" style="margin:6px 0 0;font-size:12px">Lo que escribas acá lo tiene en cuenta la IA en los consejos.</p>
+    <div id="injTips" style="margin-top:10px"></div>
+    <button class="btn" id="injSave" style="margin-top:12px">Guardar</button>
+    <p class="muted" style="margin:8px 0 0;font-size:12px">Esto es información general, no un diagnóstico. Si el dolor es fuerte, empeora, baja por la pierna o aparece hormigueo, consultá a un médico o kinesiólogo antes de entrenar esa zona.</p>`);
+  const tips=()=>{ $("injTips").innerHTML=INJ.filter(x=>sel.has(x[0])).map(x=>`<div class="hint" style="margin-top:6px"><b>${esc(x[1])}:</b> ${esc(x[4])}</div>`).join(""); };
+  tips(); $("injChips").onclick=e=>{ const c=e.target.closest("[data-inj]"); if(!c) return; const id=c.dataset.inj; sel.has(id)?sel.delete(id):sel.add(id); c.classList.toggle("on",sel.has(id)); tips(); };
+  $("injSave").onclick=()=>{ profile.inj={list:[...sel],note:$("injNote").value.trim()}; persistProfile(); if(fromRt) openRoutineBuilder(); else closeSheet(); render(); toast(sel.size?"Lesiones guardadas: las tengo en cuenta en tus rutinas":"Guardado"); }; }
+
+/* ---------- Rutinas armadas según el tiempo que tenés ---------- */
+// cada ejercicio: [nombre, repes mín, repes máx, "c" compuesto | "i" aislado]; el orden es la prioridad
+const RT_DAYS={
+ fbA:["Full body A",[["Prensa (45° o sentada)",8,12,"c"],["Press plano con mancuernas",8,12,"c"],["Jalón al pecho",8,12,"c"],["Peso muerto rumano con mancuernas",8,12,"c"],["Press militar con mancuernas, sentado con respaldo",8,12,"c"],["Remo en polea baja",10,12,"c"],["Sillón de isquiotibiales (curl sentado)",10,15,"i"],["Vuelos laterales con mancuernas",12,15,"i"],["Curl con mancuernas alternado",10,15,"i"],["Tríceps en polea con soga",10,15,"i"],["Gemelos de pie en máquina",10,15,"i"],["Plancha frontal",30,45,"i"]]],
+ fbB:["Full body B",[["Peso muerto rumano con barra",6,10,"c"],["Press inclinado con mancuernas",8,12,"c"],["Remo con mancuerna a un brazo (serrucho)",8,12,"c"],["Sentadilla goblet con mancuerna o pesa rusa",8,12,"c"],["Jalón con agarre neutro (en V)",10,12,"c"],["Sillón de cuádriceps",12,15,"i"],["Vuelo lateral en polea baja a un brazo",12,15,"i"],["Face pull en polea con soga",12,15,"i"],["Curl martillo",10,15,"i"],["Press francés con mancuernas, acostado",10,15,"i"],["Press Pallof en polea o banda (antirrotación)",10,12,"i"]]],
+ fbC:["Full body C",[["Sentadilla hack",8,12,"c"],["Press de pecho en máquina",8,12,"c"],["Remo en máquina con pecho apoyado",8,12,"c"],["Hip thrust con barra",8,12,"c"],["Press Arnold",8,12,"c"],["Dominadas (asistidas o con banda)",6,10,"c"],["Camilla de isquios (curl acostado)",10,15,"i"],["Curl en Scott (máquina o banco)",10,15,"i"],["Extensión sobre la cabeza en polea con soga",10,15,"i"],["Gemelos sentado",12,15,"i"],["Plancha lateral",30,45,"i"]]],
+ torA:["Torso A",[["Press plano con barra",6,10,"c"],["Remo en polea baja",8,12,"c"],["Press militar con mancuernas, sentado con respaldo",8,12,"c"],["Jalón al pecho",8,12,"c"],["Cruce de poleas (altas)",12,15,"i"],["Vuelos laterales con mancuernas",12,15,"i"],["Curl con barra W",10,12,"i"],["Tríceps en polea con soga",10,15,"i"],["Face pull en polea con soga",12,15,"i"]]],
+ pieA:["Pierna A",[["Sentadilla con barra",6,10,"c"],["Peso muerto rumano con barra",8,10,"c"],["Prensa (45° o sentada)",10,12,"c"],["Sillón de isquiotibiales (curl sentado)",10,15,"i"],["Sillón de cuádriceps",12,15,"i"],["Gemelos de pie en máquina",10,15,"i"],["Crunch en polea alta de rodillas",10,15,"i"]]],
+ torB:["Torso B",[["Press inclinado con mancuernas",8,12,"c"],["Jalón con agarre neutro (en V)",8,12,"c"],["Remo con mancuerna a un brazo (serrucho)",8,12,"c"],["Press de pecho en máquina",10,12,"c"],["Vuelo lateral en polea baja a un brazo",12,15,"i"],["Pec deck (contractora)",12,15,"i"],["Curl inclinado con mancuernas",10,15,"i"],["Press francés con mancuernas, acostado",10,15,"i"],["Pájaros con mancuernas (inclinado)",12,15,"i"]]],
+ pieB:["Pierna B",[["Prensa (45° o sentada)",8,12,"c"],["Hip thrust con barra",8,12,"c"],["Sentadilla búlgara",8,12,"c"],["Camilla de isquios (curl acostado)",10,15,"i"],["Sillón de cuádriceps",12,15,"i"],["Máquina de abductores / aductores",12,15,"i"],["Gemelos sentado",12,15,"i"],["Press Pallof en polea o banda (antirrotación)",10,12,"i"]]],
+ emp:["Empuje (pecho, hombro, tríceps)",[["Press plano con mancuernas",6,10,"c"],["Press militar con mancuernas, sentado con respaldo",8,12,"c"],["Press inclinado en Smith",8,12,"c"],["Fondos asistidos en máquina",8,12,"c"],["Vuelos laterales con mancuernas",12,15,"i"],["Pec deck (contractora)",12,15,"i"],["Tríceps en polea con soga",10,15,"i"],["Extensión sobre la cabeza en polea con soga",10,15,"i"]]],
+ tir:["Tirón (espalda, bíceps)",[["Jalón al pecho",6,10,"c"],["Remo en polea baja",8,12,"c"],["Remo en máquina con pecho apoyado",8,12,"c"],["Pullover en polea alta con brazos rectos",10,15,"i"],["Face pull en polea con soga",12,15,"i"],["Curl con barra W",8,12,"i"],["Curl martillo",10,15,"i"],["Curl en Scott (máquina o banco)",10,15,"i"]]],
+ pie:["Piernas",[["Sentadilla hack",6,10,"c"],["Peso muerto rumano con barra",8,10,"c"],["Prensa (45° o sentada)",10,12,"c"],["Sillón de isquiotibiales (curl sentado)",10,15,"i"],["Sillón de cuádriceps",12,15,"i"],["Hip thrust en máquina",10,12,"c"],["Gemelos de pie en máquina",10,15,"i"],["Rueda abdominal",8,12,"i"]]],
+};
+const RT_SPLITS={
+ 2:[{n:"Full body ×2",d:["fbA","fbB"],rec:1,why:"Con 2 días, cuerpo completo es lo más eficiente: cada músculo se entrena 2 veces por semana."},
+    {n:"Torso / Pierna",d:["torA","pieA"],why:"Un día torso y otro pierna: cada músculo 1 sola vez por semana. Sirve, pero rinde menos que el full body con 2 días."}],
+ 3:[{n:"Full body ×3",d:["fbA","fbB","fbC"],rec:1,why:"La más recomendada con 3 días: cada músculo 3 veces por semana con 1 o 2 ejercicios por músculo, así llegás fresco a cada uno."},
+    {n:"Torso / Pierna / Full body",d:["torA","pieA","fbB"],why:"Mezcla: cada músculo 2 veces por semana, con días más enfocados."},
+    {n:"Empuje / Tirón / Pierna",d:["emp","tir","pie"],why:"Clásica, pero con 3 días cada músculo se entrena 1 sola vez por semana. FitGeneration no la ve como la mejor opción para ganar músculo."}],
+ 4:[{n:"Torso / Pierna ×2",d:["torA","pieA","torB","pieB"],rec:1,why:"La más recomendada con 4 días: cada músculo 2 veces por semana."},
+    {n:"Empuje / Tirón / Pierna / Torso",d:["emp","tir","pie","torB"],why:"El torso se entrena 2 veces por semana y las piernas 1 sola. Si te importa más el tren superior está bien; para piernas, FitGeneration recomienda 2 veces por semana."},
+    {n:"Full body ×4",d:["fbA","fbB","fbC","fbA"],why:"Cuerpo completo 4 veces: alta frecuencia con sesiones más cortas por músculo (estilo de algunos programas de Nippard)."}],
+ 5:[{n:"Torso / Pierna / Empuje / Tirón / Piernas",d:["torA","pieA","emp","tir","pie"],rec:1,why:"La combinación ULPPL que usa Jeff Nippard: cada músculo 2 veces por semana."},
+    {n:"Empuje / Tirón / Pierna / Torso / Pierna",d:["emp","tir","pie","torA","pieB"],why:"La PPLUL, otra de las estructuras de Nippard: cada músculo 2 veces por semana."}],
+ 6:[{n:"Empuje / Tirón / Pierna ×2",d:["emp","tir","pie","emp","tir","pie"],rec:1,why:"Empuje, tirón y piernas dos veces: cada músculo 2 veces por semana. Exige buena recuperación."},
+    {n:"Torso / Pierna ×3",d:["torA","pieA","torB","pieB","torA","pieA"],why:"Torso y pierna tres veces: cada músculo 3 veces por semana con sesiones más cortas."}]};
+const RT_GOALS={hip:["💪 Hipertrofia","Ganar músculo: 6–12 repes en básicos, 10–15 en aislados."],fue:["🏋️ Fuerza","Ganar fuerza: 3–6 repes en los básicos principales, descansos de 3–4 min."],mix:["⚖️ Mixto","Fuerza en los primeros básicos (5–8 repes) e hipertrofia en el resto."]};
+const RT_WARM=8; // minutos de entrada en calor
+function setMin(kind,rest){ const r=kind==="C"?(rest==="corto"?2.75:3.25):rest==="corto"?(kind==="c"?1.75:1.25):(kind==="c"?2.5:1.5); return r+0.75; } // descanso + ~45 s de serie
+function buildDayFit(slots,min,rest){ const avail=min-RT_WARM; let used=0; const out=[];
+  for(const s of slots){ const c=2*setMin(s[3],rest); if(used+c<=avail+0.5){ out.push({s,sets:2}); used+=c; } }
+  for(const cap of [3,4]) for(const o of out){ if(cap===4&&o.s[3]==="i") continue; const c=setMin(o.s[3],rest); if(o.sets<cap&&used+c<=avail+0.5){ o.sets++; used+=c; } }
+  return {ex:out,min:Math.round(used+RT_WARM)}; }
+function exMin(e){ const c=(e.rmin||10)<=8||/press|sentadilla|prensa|remo|jalon|dominada|peso muerto|hip thrust|fondos/.test(norm(e.name))?"c":"i"; return (e.sets||3)*setMin(c,"normal"); }
+function dayMinutes(d){ return d.exercises.length?Math.round(RT_WARM+d.exercises.reduce((a,e)=>a+exMin(e),0)):0; }
+let rtMin=60, rtDays=4, rtRest="normal", rtGoal="hip", rtSplit=null;
+function rtSplitObj(){ const L=RT_SPLITS[rtDays]; return L[Math.min(rtSplit==null?0:rtSplit,L.length-1)]; }
+function rtSlots(key){ const [name,slots0]=RT_DAYS[key]; let ci=0; const used=new Set(), notes=[];
+  const slots=slots0.map(sl=>{ let [nm,a,b,k]=sl; const chk=injCheck(nm);
+    if(chk&&chk.lvl==="avoid"){ const g=altGroupOf(nm); const cand=g?g[4].map(x=>x[0]).filter(x=>!used.has(x)&&!slots0.some(z=>z[0]===x)):[]; const alt=cand.find(x=>!injCheck(x))||cand.find(x=>injCheck(x).lvl!=="avoid"); if(alt){ notes.push([nm,alt,chk.inj]); nm=alt; if(/plancha/i.test(alt)){a=30;b=45;} } else return null; }
+    used.add(nm);
+    if(k!=="i"&&!/plancha|pallof|bird|curl-up/i.test(nm)){ ci++; if(rtGoal==="fue"){ if(ci<=2){a=3;b=6;k="C";} else {a=6;b=8;} } else if(rtGoal==="mix"&&ci<=2){ a=5;b=8;k="C"; } }
+    else if(k==="i"&&rtGoal==="fue"&&!/plancha|pallof|bird|curl-up/i.test(nm)){ a=8;b=12; }
+    return [nm,a,b,k]; }).filter(Boolean);
+  if(injList().some(x=>x[0]==="lumbar")&&/^pie|^fb/.test(key)&&!slots.some(x=>/bird/i.test(x[0]))) slots.push(["Bird dog",6,8,"i"]);
+  return {name,slots,notes}; }
+function rtBuild(){ const sp=rtSplitObj(); const notes=[]; const days=sp.d.map((k,i)=>{ const R=rtSlots(k); notes.push(...R.notes); const f=buildDayFit(R.slots,rtMin,rtRest); return {name:sp.d.indexOf(k)!==i?R.name+" (2)":R.name,...f}; });
+  const MUS={"pec-ap":"Pecho","pec-inc":"Pecho","pec-press":"Pecho",fondos:"Pecho","tri-over":"Tríceps","tri-push":"Tríceps","cuad-comp":"Cuádriceps","cuad-ais":"Cuádriceps","isq-curl":"Isquiotibiales",bisagra:"Isquiotibiales",gluteo:"Glúteo",abd:"Glúteo",gemelo:"Gemelos","hom-press":"Hombro","hom-lat":"Hombro","hom-front":"Hombro","hom-post":"Hombro",dorsal:"Espalda",remo:"Espalda",biceps:"Bíceps",core:"Abdomen"};
+  const vol={}, freq={}; for(const d of days){ const hit=new Set(); for(const o of d.ex){ const g=altGroupOf(o.s[0]); const m=g?MUS[g[0]]||g[1]:"Otros"; vol[m]=(vol[m]||0)+o.sets; hit.add(m); } for(const m of hit) freq[m]=(freq[m]||0)+1; }
+  const uniq=[]; for(const n of notes) if(!uniq.some(x=>x[0]===n[0])) uniq.push(n);
+  return {sp,days,vol,freq,notes:uniq}; }
+function openRoutineBuilder(){ const R=rtBuild(); const L=RT_SPLITS[rtDays]; const si=Math.min(rtSplit==null?0:rtSplit,L.length-1);
+  const chip=(k,v,l,cur)=>`<button class="chip${cur===v?" on":""}" data-rt="${k}:${v}">${l}</button>`;
+  const big=["Pecho","Espalda","Cuádriceps","Isquiotibiales","Hombro"];
+  const volRows=Object.entries(R.vol).sort((a,b)=>b[1]-a[1]).map(([m,n])=>{ const low=big.includes(m)&&(n<10||R.freq[m]<2); return `<span class="tag" style="margin:0 4px 4px 0;display:inline-block${low?";background:#fbe9d6;color:#8a4b12":""}">${esc(m)}: ${n} series · ${R.freq[m]}×/sem</span>`; }).join("");
+  const IL=injList();
+  openSheet("📋 Armá tu rutina",`<p class="muted" style="margin:0 0 10px;font-size:13.5px">Elegí objetivo, días y tiempo. Calculo cuántos ejercicios y series entran, contando ~8 min de entrada en calor y los descansos.</p>
+    <div class="section-label">Objetivo</div><div class="chips">${Object.entries(RT_GOALS).map(([k,[l]])=>chip("goal",k,l,rtGoal)).join("")}</div><p class="muted" style="margin:-2px 0 8px;font-size:12.5px">${RT_GOALS[rtGoal][1]}</p>
+    <div class="section-label">Días por semana</div><div class="chips">${[2,3,4,5,6].map(d=>chip("days",d,d+" días",rtDays)).join("")}</div>
+    <div class="section-label">Tipo de rutina para ${rtDays} días</div><div class="chips">${L.map((x,i)=>chip("split",i,(x.rec?"⭐ ":"")+x.n,si)).join("")}</div>
+    <div class="section-label">Duración de cada entreno</div><div class="chips">${[40,55,60,75,90].map(m=>chip("min",m,m===90?"1 h 30":m===60?"1 hora":m===75?"1 h 15":m+" min",rtMin)).join("")}</div>
+    <div class="section-label">Descanso entre series</div><div class="chips">${chip("rest","normal","Normal",rtRest)}${chip("rest","corto","Corto (entran más ejercicios)",rtRest)}</div>
+    <div class="movebox" style="margin:12px 0 10px"><b>${R.sp.rec?"⭐ ":""}${esc(R.sp.n)}</b><p class="muted" style="margin:4px 0 0;font-size:13px">${esc(R.sp.why)}</p></div>
+    <p style="margin:0 0 6px;font-size:13px">🩹 ${IL.length?`Teniendo en cuenta: <b>${esc(IL.map(x=>injShort(x)).join(", "))}</b>.`:"Sin lesiones cargadas."} <button class="link" data-injopen="1" style="font-size:13px">${IL.length?"Cambiar":"Cargar lesiones o dolores"}</button></p>
+    ${R.notes.length?`<div class="hint" style="margin:0 0 8px">${R.notes.map(([a,b,x])=>`Cambié <b>${esc(a)}</b> por <b>${esc(b)}</b> (por tu ${esc(injShort(x))}).`).join("<br>")}</div>`:""}
+    ${R.days.map(d=>`<div style="padding:10px 0;border-top:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(d.name)}</b><span class="num muted" style="white-space:nowrap">≈ ${d.min} min</span></div>
+      <ol style="margin:6px 0 0;padding-left:20px;font-size:13.5px;line-height:1.5">${d.ex.map(o=>{ const c=injCheck(o.s[0]); return `<li>${esc(o.s[0])} <span class="muted num">${o.sets} × ${o.s[1]}–${o.s[2]}${/plancha/i.test(o.s[0])?" s":/bird/i.test(o.s[0])?" por lado":""}</span>${c&&c.lvl==="care"?` <span title="Con cuidado por tu ${esc(injShort(c.inj))}">⚠️</span>`:""}</li>`; }).join("")}</ol></div>`).join("")}
+    ${R.days.some(d=>d.ex.some(o=>{const c=injCheck(o.s[0]);return c&&c.lvl==="care";}))?`<p class="muted" style="margin:4px 0 0;font-size:12.5px">⚠️ = podés hacerlo, con cuidado: ${esc(IL.map(x=>x[4]).join(" "))}</p>`:""}
+    <div class="section-label" style="margin-top:10px">Series por semana y veces por semana</div><div>${volRows}</div>
+    <p class="muted" style="margin:6px 0 0;font-size:12.5px">FitGeneration ubica lo óptimo para ganar músculo entre 12 y 20 series semanales, repartidas en al menos 2 días. En naranja: músculos grandes por debajo de eso. Terminá la mayoría de las series a 1–3 repes del fallo (Nippard), con técnica completa (Couceiro).</p>
+    <p class="muted" style="margin:6px 0 0;font-size:12.5px">Los ejercicios son un punto de partida: en el entreno tocá 🔁 para cambiar cualquiera por otro del mismo músculo.</p>
+    <button class="btn" data-rtuse="1" style="margin-top:12px">Usar esta rutina</button>
+    <p class="muted" style="margin:6px 0 0;font-size:12px">Reemplaza tu rutina actual (podés deshacer). Tu historial de pesos no se borra.</p>`); }
+function useRoutine(){ const R=rtBuild(); const prev=clone(workout);
+  workout={...workout,days:R.days.map((d,i)=>({id:"rt"+Date.now().toString(36)+i,name:d.name,exercises:d.ex.map((o,j)=>({..._ex(o.s[0],o.sets,o.s[1],o.s[2]),id:"rt"+i+"-"+j+"-"+Date.now().toString(36),key:exKey(o.s[0])}))})),moves:{}};
+  trainPick=null; persistWorkout(); closeSheet(); render(); toast(`Rutina de ${R.days.length} días cargada`,"Deshacer",()=>{workout=prev;persistWorkout();render();}); }
 
 function progSug(ex,last){ if(!last) return {}; const lv=validSets(last.ex); if(!lv.length) return {}; const L=v=>(Math.round(v*10)/10).toLocaleString("es-AR");
   const wts=lv.map(x=>+x.w||0), topW=Math.max(...wts); const rmax=+ex.rmax||0, rmin=+ex.rmin||0;
@@ -3385,7 +3526,7 @@ function renderTrainSession(){
       } else hint=`<div class="hint">Primera vez que lo registrás: elegí un peso con el que llegues al rango${ex.target?` (${esc(ex.target)})`:""} con buena técnica.</div>`;
       const ph=j=>{ if(sug.sets&&sug.sets.length){ const x=sug.sets[j]||sug.sets[sug.sets.length-1]; return {w:x.w?r1(x.w):"",r:x.r}; } const ls=last?validSets(last.ex):[];const x=ls[j]||ls[ls.length-1];return x?{w:+x.w?r1(x.w):"",r:x.r}:{w:"",r:ex.rmin?`${ex.rmin}${ex.rmax&&ex.rmax!==ex.rmin?"–"+ex.rmax:""}`:""};};
       return `<div class="exblock"><div class="exhead"><div class="info"><b>${esc(ex.name)}</b>${b&&pb&&b.w>pb?`<span class="pr">🏆 Récord</span>`:""}<div class="tmeta" style="font-size:12.5px;color:var(--muted)">${esc(ex.target||"")}</div></div><button class="altbtn" data-alt="${i}" aria-label="Alternativas" title="Cambiar por otro ejercicio del mismo músculo">🔁</button>${ed?`<button class="mv" data-exmv="${i}:-1" ${i?"":"disabled"} aria-label="Subir">↑</button><button class="mv" data-exmv="${i}:1" ${i<s.ex.length-1?"":"disabled"} aria-label="Bajar">↓</button><button class="del" data-rmex="${i}" aria-label="Quitar ejercicio">×</button>`:""}</div>
-        ${hint}
+        ${(()=>{const c=injCheck(ex.name);return c&&c.lvl==="avoid"?`<div class="hint" style="background:#fbe9d6;color:#8a4b12">🩹 Este ejercicio carga bastante la zona de tu ${esc(injShort(c.inj))}. Tocá 🔁 para ver opciones más amables.</div>`:"";})()}${hint}
         <div class="setgrid"><span class="h" style="text-align:center">Serie</span><span class="h">Peso (kg)</span><span class="h">Repes</span><span></span>
         ${ex.sets.map((x,j)=>{const p=ph(j);return `<span class="n">${j+1}</span><input class="input num" data-sw="${i}:${j}" type="number" inputmode="decimal" step="any" min="0" value="${x.w===""||x.w==null?"":x.w}" placeholder="${p.w}"><input class="input num" data-sr="${i}:${j}" data-was="${+x.r>0?x.r:""}" type="number" inputmode="numeric" min="0" value="${x.r===""||x.r==null?"":x.r}" placeholder="${p.r}"><span class="ok${+x.r>0?" on":""}" id="ok-${i}-${j}">${TICK}</span>`}).join("")}
         </div>
@@ -3463,9 +3604,11 @@ function renderExProgress(){
 }
 function renderRoutineCard(){
   $("routineCard").innerHTML=`<div class="card-head"><h2>Mi rutina</h2><span class="num">${workout.days.length?workout.days.length+(workout.days.length===1?" día":" días"):""}</span></div>
-    ${workout.days.length?`<div>${workout.days.map(d=>`<div class="dayrow"><div class="info"><div class="name">${esc(d.name)}${d.wdays&&d.wdays.length?` <span class="tag" style="vertical-align:1px">📅 ${esc(daysLabel(d.wdays))}</span>`:""}</div><div class="meta">${d.exercises.length?esc(d.exercises.map(e=>`${e.name} ${tgt(e)}`).join(" · ")):"Sin ejercicios todavía"}</div></div><button class="chip" data-editday="${d.id}">Editar</button></div>`).join("")}</div>`
+    ${workout.days.length?`<div>${workout.days.map(d=>`<div class="dayrow"><div class="info"><div class="name">${esc(d.name)}${d.wdays&&d.wdays.length?` <span class="tag" style="vertical-align:1px">📅 ${esc(daysLabel(d.wdays))}</span>`:""}</div><div class="meta">${d.exercises.length?`⏱️ ≈ ${dayMinutes(d)} min · `:""}${d.exercises.length?esc(d.exercises.map(e=>`${e.name} ${tgt(e)}`).join(" · ")):"Sin ejercicios todavía"}</div></div><button class="chip" data-editday="${d.id}">Editar</button></div>`).join("")}</div>`
       :`<p class="muted">Creá los días de tu rutina (por ejemplo "Pecho y tríceps") y adentro sus ejercicios con series y repes.</p>`}
     ${isOwnerUser&&workout.tpl!==TPL_V&&workout.days.some(d=>d.exercises.length)?`<div class="tip card" style="margin:12px 0 0"><span class="tip-ic">📋</span><p>Tenés una rutina armada de 3 días (Pecho y tríceps · Piernas y hombro · Espalda y bíceps). <button class="link" data-loadtpl="1">Reemplazar la actual por esa</button></p></div>`:""}
+    <button class="add-btn" data-rtopen="1" style="margin-top:12px">📋 Armá tu rutina: objetivo, días y tiempo (55 min, 1 h, 1 h 30…)</button>
+    <button class="add-btn" data-injopen="1" style="margin-top:8px">🩹 ${injList().length||(profile.inj&&profile.inj.note)?"Lesiones: "+esc([...injList().map(x=>injShort(x)),(profile.inj&&profile.inj.note)||""].filter(Boolean).join(", ")):"Cargar lesiones o dolores"}</button>
     ${workout.days.length?`<button class="add-btn" data-opensched="1" style="margin-top:12px">📅 ${hasSchedule()?"Cambiar días fijos":"Asignar días fijos de la semana (opcional)"}</button>`:""}
     <form class="new-row" id="newDay"><input class="input" id="newDayName" placeholder="Nuevo día: ej. Full body" maxlength="40"><button class="btn" type="submit">+ Día</button></form>`;
 }
@@ -4211,6 +4354,8 @@ document.addEventListener("click",e=>{
   if(e.target.closest("[data-fastend]")){openFastEnd();return;}
   if(e.target.closest("[data-fastalarm]")){openFastAlarm();return;}
   if(e.target.closest("[data-gotrain]")){ sessClosed.delete(current); setView("entreno"); return; }
+  if(e.target.closest("[data-rtopen]")){ openRoutineBuilder(); return; }
+  if(e.target.closest("[data-injopen]")){ openInj(); return; }
   const gw=e.target.closest("[data-guiawho]"); if(gw){ guiaWho=gw.dataset.guiawho; renderHolway(); return; }
   const al=e.target.closest("[data-alt]"); if(al){ altEquip="todos"; openAlt(+al.dataset.alt); return; }
   const ag=e.target.closest("[data-altgrp]"); if(ag){ const [i,g]=ag.dataset.altgrp.split(":"); openAlt(+i,g); return; }
