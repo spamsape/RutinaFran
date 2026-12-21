@@ -3386,20 +3386,25 @@ const GUSTO_NO=/fit\b|fit |proteic|whey|light|zero|sin az[uú]car|0%|diet|casero
 function autoGusto(e){ const n=norm(e.name||""); if(GUSTO_NO.test(n)) return false; if(e.cat==="dulce"||e.cat==="snack") return true; return GUSTO_RX.test(n); }
 function isGusto(e){ return e.g===true||e.g===false?e.g:autoGusto(e); }
 function r80on(){ return !!(profile.r8020&&profile.r8020.on); }
-function r80stats(m){ m=m||mondayOf(todayStr()); let k=0,gk=0; const meals=new Set(), all=new Set(), list=[];
-  for(let i=0;i<7;i++){ const ds=addDays(m,i); if(ds>todayStr()) break; for(const e of ((days[ds]||{}).entries||[])){ const kc=+e.kcal||0; k+=kc; all.add(ds+e.meal); if(isGusto(e)){ gk+=kc; meals.add(ds+e.meal); list.push({...e,ds}); } } }
-  const lim=+(profile.r8020&&profile.r8020.meals)||4; return {k,gk,pct:k?gk/k:0,used:meals.size,lim,mealsTot:all.size,list}; }
-function r80Txt(){ if(!r80on()) return ""; const S=r80stats(); return ` Esta persona sigue la regla 80/20: ~80% comida real y nutritiva y hasta ~20% de las calorías semanales (y unas ${S.lim} comidas libres de ~21) para gustos, sin culpa. Esta semana lleva ${r0(S.pct*100)}% de calorías en gustos y ${S.used} de ${S.lim} comidas libres usadas: tenelo en cuenta y no propongas prohibiciones.`; }
+// Una comida cuenta como "comida libre" solo si el gusto es grande (≥400 kcal o la mitad o más de esa comida, con al menos 250 kcal).
+// Los gustos chicos (unas galletitas de postre) suman solo al % de la semana.
+function r80stats(m){ m=m||mondayOf(todayStr()); let k=0,gk=0; const per={}, all=new Set(), list=[];
+  for(let i=0;i<7;i++){ const ds=addDays(m,i); if(ds>todayStr()) break; for(const e of ((days[ds]||{}).entries||[])){ const kc=+e.kcal||0, key=ds+"|"+e.meal; k+=kc; all.add(key); const P=per[key]||(per[key]={t:0,g:0}); P.t+=kc; if(isGusto(e)){ gk+=kc; P.g+=kc; list.push({...e,ds}); } } }
+  let used=0, small=0; for(const P of Object.values(per)) if(P.g>0){ if(P.g>=400||(P.g>=250&&P.g>=P.t*0.5)) used++; else small++; }
+  const goal=+profile.kcal||2000, allow=Math.round(goal*7*0.2);
+  const lim=+(profile.r8020&&profile.r8020.meals)||4; return {k,gk,pct:gk/(goal*7),allow,used,small,lim,mealsTot:all.size,list}; }
+function r80Txt(){ if(!r80on()) return ""; const S=r80stats(); return ` Esta persona sigue la regla 80/20: ~80% comida real y nutritiva y hasta ~20% de las calorías semanales (y unas ${S.lim} comidas libres de ~21) para gustos, sin culpa. Esta semana lleva ${fmt(S.gk)} de ${fmt(S.allow)} kcal permitidas para gustos (20% de su tope semanal) y ${S.used} de ${S.lim} comidas libres usadas; los gustos chicos de postre no cuentan como comida libre: tenelo en cuenta y no propongas prohibiciones.`; }
 function render8020(){ const el=$("r8020"); if(!el) return; const on=r80on();
   if(!on){ el.innerHTML=`<div class="card-head"><h2>⚖️ Regla 80/20</h2></div><p class="muted" style="margin:0 0 8px;font-size:13.5px">Comé bien el 80% y dejá un 20% para gustos, sin culpa y sin restringirte. Te muestro cuánto llevás en la semana.</p><button class="btn" data-r80="on">Activar 80/20</button>`; return; }
-  const S=r80stats(); const pc=S.pct*100, left=Math.max(0,S.lim-S.used); const over=pc>20, overM=S.used>S.lim;
+  const S=r80stats(); const left=Math.max(0,S.lim-S.used); const over=S.gk>S.allow, overM=S.used>S.lim;
   const bar=(v,max,bad)=>`<div class="bar" style="height:9px;margin:4px 0 2px"><i style="width:${Math.min(100,v/max*100)}%;background:${bad?"var(--warn,#d98a2b)":"var(--green)"}"></i></div>`;
   el.innerHTML=`<div class="card-head"><h2>⚖️ Regla 80/20 · esta semana</h2><button class="link" data-r80="cfg" style="font-size:13px">Ajustes</button></div>
-    <div style="display:flex;justify-content:space-between;font-size:13.5px"><span>Calorías en gustos</span><b class="num">${r0(pc)}% <small class="muted">/ 20%</small></b></div>${bar(pc,20,over)}
+    <div style="display:flex;justify-content:space-between;font-size:13.5px"><span>Gustos de la semana</span><b class="num">${fmt(S.gk)} <small class="muted">/ ${fmt(S.allow)} kcal</small></b></div>${bar(S.gk,S.allow,over)}
+    <p class="muted" style="margin:0;font-size:12px">Tu 20% es sobre el tope de toda la semana (${fmt(+profile.kcal||2000)} × 7).${S.small?` ${S.small===1?"1 gustito chico":`${S.small} gustitos chicos`}: suman acá, pero no gastan una comida libre.`:""}</p>
     <div style="display:flex;justify-content:space-between;font-size:13.5px;margin-top:8px"><span>Comidas libres</span><b class="num">${S.used} <small class="muted">de ${S.lim}</small></b></div>${bar(S.used,S.lim,overM)}
-    <p class="muted" style="margin:8px 0 0;font-size:13px">${!S.k?"Todavía no cargaste comidas esta semana.":over||overM?"Te pasaste un poco del 20%: no compenses de golpe, solo volvé a la comida real en las próximas comidas.":left?`Te ${left===1?"queda 1 comida libre":`quedan ${left} comidas libres`} esta semana. Disfrutala sin culpa.`:"Usaste tus comidas libres: el resto de la semana, comida real."}</p>
+    <p class="muted" style="margin:8px 0 0;font-size:13px">${!S.k?"Todavía no cargaste comidas esta semana.":over?"Te pasaste del 20% de la semana: no compenses de golpe, solo volvé a la comida real en las próximas comidas.":overM?"Usaste más comidas libres de las que te propusiste: sin culpa, en las próximas volvé a la comida real.":left?`Te ${left===1?"queda 1 comida libre":`quedan ${left} comidas libres`} esta semana. Disfrutala sin culpa.`:"Usaste tus comidas libres: el resto de la semana, comida real."}</p>
     <p class="muted" style="margin:6px 0 0;font-size:12px">Marco solo los gustos (helado, pizza, alfajor, alcohol, fritos…). Tocá 🍫 al lado de una comida para marcarla o desmarcarla.</p>`; }
-function open8020Cfg(){ const r=profile.r8020||{}; openSheet("⚖️ Regla 80/20",`<p class="muted" style="margin:0 0 10px">Una semana tiene unas 21 comidas. El 20% son unas 4: esas son tus comidas libres. También miro que los gustos no pasen del 20% de tus calorías de la semana.</p>
+function open8020Cfg(){ const r=profile.r8020||{}; openSheet("⚖️ Regla 80/20",`<p class="muted" style="margin:0 0 10px">Una semana tiene unas 21 comidas. El 20% son unas 4: esas son tus comidas libres (por ejemplo una pizza o una salida). Un gusto chico de postre, como unas galletitas, no gasta una comida libre: solo suma a tus calorías de gustos, que pueden llegar al 20% de tu tope de la semana.</p>
   <div class="section-label">Comidas libres por semana</div><div class="chips">${[2,3,4,5,6].map(n=>`<button class="chip${(+r.meals||4)===n?" on":""}" data-r80m="${n}">${n}</button>`).join("")}</div>
   <button class="btn ghost" data-r80="off" style="margin-top:14px">Desactivar 80/20</button>`); }
 
@@ -3422,7 +3427,7 @@ function holProgress(){ const t=todayStr(), out=[]; const g=profile||{}; const g
     if(!leg) out.push(["tip","🫘","No aparecen legumbres en la semana. Holway las ve como un alimento subestimado: arrancá con 2 cucharadas de lentejas por día y subí de a poco."]);
     const cg=calcGoals(g); if(cg&&goal==="perder"&&k/n<cg.bmr*0.95) out.push(["fix","⚠️",`Venís comiendo ${fmt(k/n)} kcal en promedio, por debajo de tu metabolismo basal (~${fmt(cg.bmr)}). Holway advierte que las dietas muy bajas por mucho tiempo bajan fuerza y ánimo: mejor un déficit que puedas sostener.`]);
   } else out.push(["tip","🍽️","Cargá tus comidas al menos 3 días para que pueda analizar proteína, fibra y gustos según Holway."]);
-  if(r80on()){ const S=r80stats(addDays(mondayOf(t),-7)); if(S.k) out.push(S.pct<=0.2&&S.used<=S.lim?["good","⚖️",`La semana pasada los gustos fueron el ${r0(S.pct*100)}% de tus calorías: 80/20 cumplido, sin culpa.`]:["fix","⚖️",`La semana pasada los gustos fueron el ${r0(S.pct*100)}% (${S.used} comidas libres). Holway: comida real y volumen para llenarte; los ultraprocesados "comés seis y querés seis más".`]); }
+  if(r80on()){ const S=r80stats(addDays(mondayOf(t),-7)); if(S.k) out.push(S.pct<=0.2&&S.used<=S.lim?["good","⚖️",`La semana pasada los gustos fueron el ${r0(S.pct*100)}% de tu tope semanal: 80/20 cumplido, sin culpa.`]:["fix","⚖️",`La semana pasada los gustos fueron el ${r0(S.pct*100)}% (${S.used} comidas libres). Holway: comida real y volumen para llenarte; los ultraprocesados "comés seis y querés seis más".`]); }
   // peso
   const W=weeklyAvgs(4).filter(x=>x.c>=3);
   if(W.length>=2){ const now=W[0].avg, prev=W[1].avg, d=now-prev;
