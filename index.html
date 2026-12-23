@@ -918,6 +918,26 @@ const AR_ITEMS = [
  ["Churro simple","dulce",119,1.5,13,6.8,30,"churro","churros",1],
  ["Churro relleno de dulce de leche","dulce",166,2.5,21,8,42,"churro","churros",1],
  ["Tostada de pan con manteca y mermelada","comida",204,3.5,30,7.8,60,"tostada","tostadas",1],
+ // Budines: rebanada normal de ~2 cm (25 g); un budín de 170 g rinde unas 7. Calorías de Fitia Argentina (266 kcal cada 60 g en el Buon Natale); macros estimados.
+ ["Budín marmolado Buon Natale","dulce",111,1.5,13.8,5.6,25,"rebanada","rebanadas",1,170,"rebanada de ~2 cm · macros aprox."],
+ ["Budín vainilla Buon Natale","dulce",108,1.5,13.8,5.4,25,"rebanada","rebanadas",1,170,"rebanada de ~2 cm · aprox."],
+ ["Budín con frutas Buon Natale","dulce",104,1.4,14.6,4.6,25,"rebanada","rebanadas",1,170,"rebanada de ~2 cm · aprox."],
+ ["Budín marmolado (tipo 9 de Oro, Bimbo)","dulce",98,1.4,13.3,4.4,25,"rebanada","rebanadas",1,220,"rebanada de ~2 cm · macros aprox."],
+ ["Budín vainilla (tipo 9 de Oro, Bimbo)","dulce",97,1.4,13.3,4.2,25,"rebanada","rebanadas",1,220,"rebanada de ~2 cm · macros aprox."],
+ ["Budín tipo europeo marmolado (Steinhauser)","dulce",105,1.5,12.9,5.2,25,"rebanada","rebanadas",1,0,"rebanada de ~2 cm · macros aprox."],
+ ["Budín relleno con dulce de leche (Bon Mase)","dulce",98,1.2,14.2,4,25,"rebanada","rebanadas",1,220,"rebanada de ~2 cm · macros aprox."],
+ ["Budín con chips de chocolate","dulce",102,1.4,13.8,4.6,25,"rebanada","rebanadas",1,220,"rebanada de ~2 cm · aprox."],
+ ["Budín de limón","dulce",96,1.2,13.8,4.1,25,"rebanada","rebanadas",1,180,"rebanada de ~2 cm · aprox."],
+ // Magdalenas (por unidad)
+ ["Magdalena común (sin relleno)","dulce",129,2.1,13.2,7.5,31,"magdalena","magdalenas",1,0,"promedio de marcas"],
+ ["Magdalena marmolada","dulce",116,1.3,13,6.5,25,"magdalena","magdalenas",1,0,"aprox."],
+ ["Magdalena con chips de chocolate","dulce",135,2,16,7,30,"magdalena","magdalenas",1,0,"aprox."],
+ ["Magdalena rellena (dulce de leche o membrillo)","dulce",204,3,30,8,58,"magdalena","magdalenas",1,0,"aprox."],
+ ["Muffin con chips de chocolate","dulce",440,5.5,55,22,110,"muffin","muffins",1,0,"aprox."],
+ // Fiestas
+ ["Pan dulce con frutas (tipo Buon Natale)","dulce",220,5.6,34,7,60,"rebanada","rebanadas",1,400,"aprox."],
+ ["Pan dulce con chips de chocolate","dulce",240,5.4,35,8.8,60,"rebanada","rebanadas",1,400,"aprox."],
+ ["Turrón de maní","dulce",130,3.5,14,6.8,25,"barrita","barritas",1,0,"aprox."],
 ];
 for(const a of AR_ITEMS){ const [name,cat,kc,pp,cc,ff,g,u1,u2,n,pkg,note]=a; const k=100/g;
   FOODS.push({name,cat,kcal:+(kc*k).toFixed(1),p:+(pp*k).toFixed(1),c:+(cc*k).toFixed(1),f:+(ff*k).toFixed(1),
