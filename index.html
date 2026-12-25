@@ -841,7 +841,6 @@ const FOODS = [
   ["Ensalada César con pollo (con aderezo y croutons)","comida",150,11,5.5,9.5,"1 plato (300 g)",300],
   ["Ensalada de rúcula y parmesano (con aceite)","comida",125,5.5,3,10,"1 plato (160 g)",160],
   ["Ensalada caprese (tomate, mozzarella y albahaca)","comida",140,8.5,3,10.5,"1 plato (250 g)",250],
-  ["Ensalada rusa (con mayonesa)","comida",150,2.5,12,10,"1 porción (200 g)",200],
   ["Ensalada de papa y huevo (con mayonesa)","comida",140,4,12,8.5,"1 porción (200 g)",200],
   ["Palta","grasa",160,2,8.5,14.7,"½ palta (80 g)",80],
   ["Banana","fruta",89,1.1,23,0.3,"1 mediana (120 g)",120],
@@ -853,8 +852,6 @@ const FOODS = [
   ["Kiwi","fruta",61,1.1,15,0.5,"1 kiwi (75 g)",75],
   ["Uvas","fruta",69,0.7,18,0.2,"1 taza (150 g)",150],
   ["Durazno","fruta",39,0.9,10,0.3,"1 durazno (150 g)",150],
-  ["Aceite de oliva","grasa",884,0,0,100,"1 cda (14 g)",14],
-  ["Manteca","grasa",717,0.9,0.1,81,"1 cdita (10 g)",10],
   ["Mantequilla de maní","grasa",588,25,20,50,"1 cda (16 g)",16],
   ["Almendras","grasa",579,21,22,50,"1 puñado (30 g)",30],
   ["Nueces","grasa",654,15,14,65,"1 puñado (30 g)",30],
@@ -943,6 +940,69 @@ for(const a of AR_ITEMS){ const [name,cat,kc,pp,cc,ff,g,u1,u2,n,pkg,note]=a; con
   FOODS.push({name,cat,kcal:+(kc*k).toFixed(1),p:+(pp*k).toFixed(1),c:+(cc*k).toFixed(1),f:+(ff*k).toFixed(1),
     portion:`${n} ${n===1?u1:u2} (${g} g)`,pg:g,unit:"g",ug:g/n,u:[u1,u2],pkg:pkg||0,note:note||"",ar:true,bake:/medialuna|fraile|factura|vigilante|cañoncito|tortita|sacramento|palmerita|churro/i.test(name)}); }
 const SIZES=[["chica",0.75],["mediana",1],["grande",1.35]];
+/* ---------- Tortas argentinas y comidas de Navidad / Año Nuevo ----------
+   [nombre, cat, kcal, P, C, G por 100 g, gramos de la porción mediana, singular, plural, palabras clave]
+   Valores típicos de recetas caseras/de confitería argentina (aprox.): cada torta es distinta. Elegís porción chica, mediana o grande. */
+for(const a of [
+ // Tortas
+ ["Torta de ricota","dulce",280,9,33,12.5,110,"rebanada","rebanadas","tarta ricota torta"],
+ ["Chocotorta","dulce",400,5.5,42,23,100,"rebanada","rebanadas","torta chocolinas dulce de leche queso crema"],
+ ["Torta Balcarce","dulce",360,5,45,18,110,"rebanada","rebanadas","torta crema dulce de leche merengue castañas"],
+ ["Lemon pie","dulce",300,4,45,12,110,"rebanada","rebanadas","torta tarta limon merengue"],
+ ["Pastafrola de membrillo","dulce",380,5,58,14,80,"porción","porciones","tarta torta membrillo"],
+ ["Pastafrola de batata","dulce",380,5,58,14,80,"porción","porciones","tarta torta batata"],
+ ["Rogel","dulce",410,6,55,19,90,"porción","porciones","torta mil hojas dulce de leche merengue"],
+ ["Tiramisú","dulce",290,6,28,17,110,"porción","porciones","torta postre cafe mascarpone"],
+ ["Cheesecake con frutos rojos","dulce",320,6,28,21,110,"porción","porciones","torta queso"],
+ ["Torta de chocolate (rellena y bañada)","dulce",390,5,50,19,110,"rebanada","rebanadas","torta cumpleaños chocolate"],
+ ["Selva negra","dulce",300,4.5,34,16,120,"rebanada","rebanadas","torta chocolate crema cerezas"],
+ ["Torta de frutillas con crema","dulce",260,4,32,13,120,"rebanada","rebanadas","torta frutilla crema chantilly"],
+ ["Torta de manzana","dulce",260,3.5,38,10.5,110,"rebanada","rebanadas","tarta torta manzana"],
+ ["Marquise de chocolate","dulce",450,6,38,31,80,"porción","porciones","torta chocolate marquisse"],
+ ["Torta galesa","dulce",390,5,62,13,60,"rebanada","rebanadas","torta negra frutas secas"],
+ ["Pionono dulce con dulce de leche","dulce",330,6,50,12,80,"rebanada","rebanadas","arrollado dulce de leche"],
+ ["Bizcochuelo simple (vainilla)","dulce",300,7,55,6,70,"rebanada","rebanadas","torta bizcochuelo"],
+ ["Brownie","dulce",430,5.5,55,21,60,"porción","porciones","torta chocolate"],
+ ["Tarta de coco y dulce de leche","dulce",430,5,52,22,90,"porción","porciones","tarta torta coco"],
+ // Navidad y Año Nuevo (salado)
+ ["Vitel toné","comida",210,20,2,14,150,"porción","porciones","navidad fiestas peceto salsa atun"],
+ ["Lengua a la vinagreta","comida",200,16,2,14,120,"porción","porciones","navidad fiestas"],
+ ["Matambre arrollado","comida",250,22,2,17,120,"porción","porciones","navidad fiestas fiambre"],
+ ["Pionono salado (jamón, queso y mayonesa)","comida",270,9,18,18,100,"porción","porciones","navidad fiestas arrollado"],
+ ["Ensalada rusa","comida",150,2.5,12,10.5,150,"porción","porciones","navidad fiestas papa zanahoria arvejas mayonesa"],
+ ["Huevo relleno","comida",233,10,1,21,30,"mitad","mitades","navidad fiestas huevos mayonesa"],
+ ["Tomate relleno (atún y mayonesa)","comida",140,8,4,10,180,"tomate","tomates","navidad fiestas"],
+ ["Pollo arrollado / relleno","comida",200,20,3,12,150,"porción","porciones","navidad fiestas"],
+ ["Lechón","proteina",280,24,0,20,200,"porción","porciones","navidad fiestas cerdo chancho"],
+ ["Pernil de cerdo","proteina",250,26,1,16,150,"porción","porciones","navidad fiestas cerdo"],
+ ["Sándwich de miga triple (jamón y queso)","comida",270,9,25,15,45,"triple","triples","navidad fiestas miga"],
+ ["Ensalada de frutas","fruta",70,0.7,17,0.2,200,"compotera","compoteras","navidad fiestas postre"],
+ // Navidad (dulce)
+ ["Mantecol","dulce",524,13,46,32,25,"porción","porciones","navidad fiestas turron mani"],
+ ["Garrapiñada de maní","dulce",522,18,45,30,30,"puñado","puñados","navidad fiestas"],
+]){ const [name,cat,kc,pp,cc,ff,g,u1,u2,kw]=a;
+  FOODS.push({name,cat,kcal:kc,p:pp,c:cc,f:ff,portion:`1 ${u1} mediana (${g} g)`.replace(/(tomate|mitad|triple|puñado|compotera) mediana/,"$1"),pg:g,unit:"g",ug:g,u:[u1,u2],pkg:0,note:"aprox.",kw,bake:true}); }
+/* ---------- Aceite, manteca y platos caseros ----------
+   Aceite: 1 cdita = 4,5 g (40 kcal), 1 cda = 13,5 g (120 kcal). Spray: un disparo de ~1 segundo ≈ 0,8 g (≈7 kcal); el envase dice "0 kcal" porque su porción es de 1/3 de segundo. */
+for(const [name,kw] of [["Aceite de oliva","oliva aceite cocinar ensalada"],["Aceite de girasol / mezcla","aceite cocinar girasol maiz"]])
+  FOODS.push({name,cat:"grasa",kcal:884,p:0,c:0,f:100,portion:"1 cdita (4,5 g)",pg:4.5,unit:"g",ug:4.5,u:["cdita","cditas"],pkg:0,kw,
+    extra:[["½ cda",6.75],["1 cda",13.5],["Chorrito (≈1 cda)",13.5],["2 cdas",27],["💨 1 tirada pulverizador",0.4],["💨 3 tiradas",1.2],["💨 5 tiradas",2],["💨 8 tiradas",3.2],["💨 10 tiradas",4],["💨 15 tiradas",6],["🧴 1 spray aerosol (1 seg)",0.8],["🧴 3 sprays aerosol",2.4]],note:"1 cda = 13,5 g · 1 tirada de pulverizador ≈ 0,4 g"});
+FOODS.push({name:"Aceite en spray (rocío vegetal, tipo Fritolim)",cat:"grasa",kcal:884,p:0,c:0,f:100,portion:"1 spray de ~1 seg (0,8 g)",pg:0.8,unit:"g",ug:0.8,u:["spray","sprays"],pkg:0,kw:"spray rocio vegetal aceite ensalada fritolim",note:"spray de ~1 segundo"});
+FOODS.push({name:"Aceite en pulverizador recargable (gatillo)",cat:"grasa",kcal:884,p:0,c:0,f:100,portion:"1 apretón (0,4 g)",pg:0.4,unit:"g",ug:0.4,u:["apretón","apretones"],pkg:0,kw:"spray rociador pulverizador gatillo aceite ensalada recargable",
+  extra:[["8 apretones",3.2],["10 apretones",4],["15 apretones",6]],note:"aprox. 0,4 g por apretón; para ser exacto, tirá 10 sobre un plato en la balanza"});
+FOODS.push({name:"Manteca",cat:"grasa",kcal:717,p:0.9,c:0.1,f:81,portion:"1 cdita (5 g)",pg:5,unit:"g",ug:5,u:["cdita","cditas"],pkg:0,kw:"manteca cocinar arroz pure",
+  extra:[["Un poquito (≈3 g)",3],["1 cda (14 g)",14]],note:"1 cdita = 5 g"});
+for(const a of [
+ // [nombre, cat, kcal, P, C, G por 100 g, gramos del plato mediano, singular, plural, palabras clave]
+ ["Arroz blanco con un poco de manteca","cereal",152,2.7,28,2.7,160,"taza","tazas","arroz manteca guarnicion"],
+ ["Arroz blanco con un poco de aceite","cereal",150,2.7,28,2.5,160,"taza","tazas","arroz aceite guarnicion"],
+ ["Pollo salteado con verduras, miel y naranja","comida",130,13,8.4,5,380,"plato","platos","wok pollo agridulce salteado verduras miel naranja casero"],
+ ["Pollo salteado con verduras (wok, con aceite)","comida",115,13,4,5,350,"plato","platos","wok pollo salteado verduras casero"],
+]){ const [name,cat,kc,pp,cc,ff,g,u1,u2,kw]=a;
+  FOODS.push({name,cat,kcal:kc,p:pp,c:cc,f:ff,portion:`1 ${u1} (${g} g)`,pg:g,unit:"g",ug:g,u:[u1,u2],pkg:0,note:"casero, aprox.",kw,bake:true}); }
+for(const a of [["Ananá fizz","bebida",60,0,14,0,"1 copa (150 ml)",150,"navidad fiestas brindis anana"],["Clericó","bebida",80,0.2,12,0,"1 vaso (200 ml)",200,"navidad fiestas vino frutas"]])
+  FOODS.push({name:a[0],cat:a[1],kcal:a[2],p:a[3],c:a[4],f:a[5],portion:a[6],pg:a[7],unit:"ml",kw:a[8],note:"aprox."});
+
 
 /* ---------- Parrilla, achuras, picada y heladería (valores COCIDOS / tal como se comen; por 100 g) ---------- */
 const EXTRA_100 = [
@@ -3163,7 +3223,8 @@ function drawResults(qs){
     if(rec.length) html+=`<div class="section-label">Recientes · un toque y se agrega</div>`+rec.map((e,i)=>`<button class="row" data-rec="${i}"><div class="info"><div class="name">${esc(e.name)}</div><div class="meta">${esc(e.amount||"")}</div></div><span class="kcal num">${r0(e.kcal)} kcal</span></button>`).join("");
     html+=`<div class="section-label">Alimentos</div>`;
   }
-  const words=n.split(/\s+/).filter(Boolean); const list=n?FOODS.filter(f=>{const nm=norm(f.name+" "+(f.kw||""));return words.every(w=>nm.includes(w));}):FOODS;
+  const words=n.split(/\s+/).filter(Boolean); let list=n?FOODS.filter(f=>{const nm=norm(f.name+" "+(f.kw||""));return words.every(w=>nm.includes(w));}):FOODS;
+  if(n){ const sc=f=>{const nm=norm(f.name); if(nm.startsWith(n)) return 0; if(/\bsin\b/.test(nm)&&nm.includes("sin "+words[0])) return 4; if(nm.split(/[\s(\/,]+/).some(w=>w.startsWith(words[0]))) return 1; return nm.includes(words[0])?2:3;}; list.sort((x,y)=>sc(x)-sc(y)); }
   html+=list.map(f=>`<button class="row" data-food="${FOODS.indexOf(f)}"><div class="info"><div class="name">${esc(f.name)}</div><div class="meta">${esc(f.portion)}</div></div><span class="kcal num">${r0(f.kcal*f.pg/100)} kcal</span></button>`).join("");
   if(n&&!list.length) html+=`<p class="muted" style="padding:10px 4px">No lo encontré en la lista. Si es un producto con envase, tocá <b>📷</b> y escaneá el código. Si no, probá en <b>Foto / IA</b> o armalo en <b>Armar plato</b>.</p>`;
   out.innerHTML=html;
