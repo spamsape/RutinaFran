@@ -1000,6 +1000,31 @@ for(const a of [
  ["Pollo salteado con verduras (wok, con aceite)","comida",115,13,4,5,350,"plato","platos","wok pollo salteado verduras casero"],
 ]){ const [name,cat,kc,pp,cc,ff,g,u1,u2,kw]=a;
   FOODS.push({name,cat,kcal:kc,p:pp,c:cc,f:ff,portion:`1 ${u1} (${g} g)`,pg:g,unit:"g",ug:g,u:[u1,u2],pkg:0,note:"casero, aprox.",kw,bake:true}); }
+/* ---------- Confitería La Vicente López (lavicentelopez.com.ar) ----------
+   No publican tabla nutricional: valores estimados por sus ingredientes. Porción mediana: tortas 130 g, tartas 110 g. */
+for(const a of [
+ ["Torta Vicente López",350,5,45,17,130,"bizcochuelo dulce de leche nueces crema merengue marron glace durazno anana coco"],
+ ["Torta Vicente López Morena",360,5,46,17.5,130,"bizcochuelo dulce de leche nueces crema merengue chocolate rallado"],
+ ["Torta Super Mousse de Chocolate",380,5,32,26,130,"mousse chocolate"],
+ ["Torta Mousse de Chocolate",340,5,30,22,130,"mousse chocolate"],
+ ["Torta Brownie",410,5.5,55,19,130,"brownie chocolate dulce de leche merengue"],
+ ["Torta Rogel",410,6,55,19,110,"rogel hojaldre dulce de leche merengue"],
+ ["Torta Nevada",390,4.5,55,17,130,"merengue crema chocolate dulce de leche"],
+ ["Torta Boheme",400,5.5,48,21,130,"brownie dulce de leche mousse merengue chantilly"],
+ ["Torta Quemada",360,5,48,16.5,130,"bizcochuelo dulce de leche nueces crema merengue merenguitos"],
+ ["Mil hojas",420,5.5,52,21,110,"milhojas hojaldre dulce de leche"],
+ ["Cheese cake con frutilla",320,6,28,21,110,"cheesecake queso frutilla"],
+ ["Tarta de ricota",290,9,34,13,110,"ricota"],
+ ["Tarta de ricota con dulce de leche",320,8.5,40,14,110,"ricota dulce de leche"],
+ ["Tarta lemon pie",300,4,45,12,110,"limon merengue lemon pie"],
+ ["Tarta Havanette",430,6,55,21,110,"havanette dulce de leche chocolate"],
+ ["Tarta de frutillas",270,4,36,12.5,110,"frutilla crema pastelera"],
+ ["Super tarta de frutillas",270,4,36,12.5,110,"frutilla crema pastelera"],
+ ["Tarta de frambuesas",280,4,37,13,110,"frambuesa crema pastelera"],
+ ["Tarta de manzana glaseada",290,3,45,11,110,"manzana"],
+ ["Tarta de manzana streusel",320,3.5,46,13.5,110,"manzana crumble streusel"],
+]){ const [n,kc,pp,cc,ff,g,kw]=a; const tarta=/^(Tarta|Mil|Cheese)/.test(n);
+  FOODS.push({name:`La Vicente López: ${n}`,cat:"dulce",kcal:kc,p:pp,c:cc,f:ff,portion:`1 porción mediana (${g} g)`,pg:g,unit:"g",ug:g,u:["porción","porciones"],pkg:0,note:"estimado por ingredientes",kw:"vicente lopez confiteria torta tarta "+kw,bake:true}); }
 for(const a of [["Ananá fizz","bebida",60,0,14,0,"1 copa (150 ml)",150,"navidad fiestas brindis anana"],["Clericó","bebida",80,0.2,12,0,"1 vaso (200 ml)",200,"navidad fiestas vino frutas"]])
   FOODS.push({name:a[0],cat:a[1],kcal:a[2],p:a[3],c:a[4],f:a[5],portion:a[6],pg:a[7],unit:"ml",kw:a[8],note:"aprox."});
 
@@ -1545,7 +1570,7 @@ function localKey(){return mode==="fb"&&fbUser?"cc-fb-"+fbUser.uid:"cc-data";}
 let _saveT=null; function saveLocalSoon(){clearTimeout(_saveT);_saveT=setTimeout(saveLocal,400);}
 function saveLocal(){ try{localStorage.setItem(localKey(),JSON.stringify({profile,days,T,favs,weeks,recipes,routine,workout,trains,fin,finMonths}))}catch(e){} }
 function persistDay(s){ if(remote()){const d=getDay(s);queueWrite("day-"+s,{type:"day",date:s,entries:clone(d.entries),water:d.water||0,done:clone(d.done||[]),steps:d.steps||0,bike:d.bike||0,act:d.act||0,...(d.close?{close:clone(d.close)}:{}),...dayExtras(d)});} else saveLocal(); }
-const DAY_EXTRAS=["fastEnd","fastEndSet","event","wt"];
+const APP_VER="v63"; const DAY_EXTRAS=["fastEnd","fastEndSet","event","wt"];
 function dayExtras(d){ const o={}; for(const k of DAY_EXTRAS) if(d[k]!=null&&d[k]!=="") o[k]=clone(d[k]); return o; }
 function persistWeek(m){ if(remote()) queueWrite("week-"+m,{type:"week",monday:m,counts:clone(getWeek(m).counts)}); else saveLocal(); }
 function persistProfile(){ if(remote()) queueWrite("profile",{type:"profile",...clone(profile)}); else saveLocal(); }
@@ -4466,7 +4491,8 @@ function openSettings(){
   openSheet("Tope de calorías",`
     <div class="section-label" style="margin-top:0">Apariencia</div>
     <div class="themeseg" id="themeSeg">${themeSegHtml()}</div>
-    <button class="btn ghost" data-hoyedit2="1" style="margin:10px 0 16px">✏️ Personalizar recuadros de Hoy</button>
+    <button class="btn ghost" data-hoyedit2="1" style="margin:10px 0 6px">✏️ Personalizar recuadros de Hoy</button>
+    <p class="muted" style="margin:0 0 14px;font-size:12px">Versión de la app: <b>${APP_VER}</b></p>
     <p class="muted" style="margin:0 0 12px">Uso el mismo método que usan los nutricionistas: la fórmula <b>Mifflin-St Jeor</b> (la más precisa en adultos según la Academia de Nutrición y Dietética de EE.UU.) o, si cargás tu % de grasa, <b>Katch-McArdle</b>. Después multiplico por tu nivel de actividad y aplico el déficit o superávit. Es una estimación (±10%): si en 3–4 semanas tu peso promedio no se mueve como esperás, ajustá el tope 100–150 kcal.</p>
     <div class="section-label" style="margin-top:0">Sexo</div>
     <div class="chips" id="sSex"><button class="chip${p.sex==="m"?" on":""}" data-v="m">Hombre</button><button class="chip${p.sex==="f"?" on":""}" data-v="f">Mujer</button></div>
