@@ -183,6 +183,11 @@
   .cmsg.ai{align-self:flex-start;background:var(--soft);border-bottom-left-radius:4px}
   .gbadge{border:0;background:none;font-size:15px;padding:2px 4px;opacity:.28;filter:grayscale(1);flex:none;cursor:pointer}
   .gbadge.on{opacity:1;filter:none}
+  .entry.gusto{background:var(--t-p);border-radius:12px;padding-left:10px;padding-right:6px;box-shadow:inset 4px 0 0 var(--t-p-ink);border-bottom-color:transparent;margin:3px 0}
+  .gtag{display:inline-block;font-size:11px;font-weight:700;color:var(--t-p-ink);background:var(--card);border-radius:8px;padding:0 6px;margin-right:2px;white-space:nowrap}
+  #evPend{display:block}
+  #evPend[hidden]{display:none!important}
+  .gtag.ev{color:var(--t-y-ink)}
   .hsrc{margin:8px 0 0;padding-left:18px;font-size:13.5px;line-height:1.55}
   .hsrc a{color:var(--green-ink)}
   /* hoja */
@@ -462,6 +467,9 @@
   .app{padding-bottom:120px}
   .toast{bottom:96px}
   .restbar{bottom:calc(84px + env(safe-area-inset-bottom))}
+  .evbox{background:var(--t-y);border-radius:14px;padding:10px 12px;margin:-2px 0 10px;font-size:13.5px}
+  .evbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .evbtns .btn{flex:1 1 auto;width:auto;min-height:40px;font-size:13.5px;padding:8px 12px}
   .themeseg{display:flex;gap:4px;background:var(--soft);border-radius:14px;padding:4px}
   .themeseg button{flex:1;border:0;background:none;border-radius:11px;padding:9px 4px;font-weight:600;font-size:13.5px;color:var(--muted)}
   .themeseg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
@@ -511,6 +519,7 @@
   <main id="v-hoy" class="view hoygrid">
     <div class="hoyhead" data-fixed="top"><button class="hoyedit" data-hoyedit="1">✏️ Personalizar Hoy</button></div>
     <section class="card tip" id="sumTip" hidden></section>
+    <section class="card tip" id="evPend" hidden></section>
     <section class="card tip" id="finTip" hidden></section>
     <section class="card" id="weekAI" hidden></section>
     <section class="tile t-cal" id="blk-cal" data-blk="cal"></section>
@@ -1213,6 +1222,12 @@ function renderWeighProg(){ const el=$("weighProg"); if(!el) return; const W=wee
 
 /* ---------- Evento planificado (asado, salida): se reserva y el resto del día va más liviano ---------- */
 const EVENT_PRESETS=[["🍖","Asado",[["Liviano","carne magra + ensalada",900],["Normal","chori + carne + ensalada + pan",1500],["Con todo","achuras, pan, postre y algo de alcohol",2200]]],["🍕","Pizza / cumple",[["Liviano","2 porciones + 1 bebida light",650],["Normal","3–4 porciones + bebida",1100],["Con todo","5 porciones, bebida y torta",1800]]],["🍻","Salida / tragos",[["Liviano","2 tragos con bebida light",400],["Normal","3–4 tragos + algo para picar",900],["Con todo","5+ tragos y comida al salir",1600]]],["🍽️","Restaurante",[["Liviano","plato principal y agua",800],["Normal","entrada o postre + principal",1200],["Con todo","entrada, principal, postre y vino",1800]]]];
+function evConfirm(ds){ const d=getDay(ds), ev=d.event; if(!ev) return; const k=+ev.kcal||0;
+  d.entries=d.entries||[]; d.entries.push({id:uid(),meal:ev.meal||"cena",name:`${ev.name} (aprox.)`,amount:"estimado de la reserva",kcal:k,p:r1(k*0.2/4),c:r1(k*0.4/4),f:r1(k*0.4/9),cat:"comida",evt:1});
+  ev.done=true; persistDay(ds); render(); toast(`Sumé ${fmt(k)} kcal de ${ev.name.toLowerCase()}`); }
+function evPending(){ const t=todayStr(), out=[]; for(let i=1;i<=7;i++){ const ds=addDays(t,-i), ev=evOf(ds); if(ev&&!ev.done) out.push([ds,ev]); } return out; }
+function renderEvPend(){ const el=$("evPend"); if(!el) return; const L=evPending(); el.hidden=!L.length; if(!L.length) return;
+  el.innerHTML=L.map(([ds,ev])=>`<p style="margin:0 0 8px"><b>🎉 ${esc(clean(fDay.format(fromStr(ds))))}:</b> reservaste ${fmt(ev.kcal)} kcal para ${esc(ev.name.toLowerCase())} y todavía no se sumaron. ¿Comiste eso?</p><div class="evbtns" style="margin-bottom:6px"><button class="btn" data-evok="${ds}">✅ Sí, sumar ${fmt(ev.kcal)} kcal</button><button class="btn ghost" data-evno="${ds}">No pasó</button></div>`).join(""); }
 function evOf(ds){ const d=days[ds]; return d&&d.event&&+d.event.kcal>0?d.event:null; }
 function mealTarget(k,ds){ const g=+profile.kcal||2000; const ev=evOf(ds);
   if(!ev){ return fastMeals()?Math.round(g*mealShare(k)/10)*10:0; }
@@ -1570,7 +1585,7 @@ function localKey(){return mode==="fb"&&fbUser?"cc-fb-"+fbUser.uid:"cc-data";}
 let _saveT=null; function saveLocalSoon(){clearTimeout(_saveT);_saveT=setTimeout(saveLocal,400);}
 function saveLocal(){ try{localStorage.setItem(localKey(),JSON.stringify({profile,days,T,favs,weeks,recipes,routine,workout,trains,fin,finMonths}))}catch(e){} }
 function persistDay(s){ if(remote()){const d=getDay(s);queueWrite("day-"+s,{type:"day",date:s,entries:clone(d.entries),water:d.water||0,done:clone(d.done||[]),steps:d.steps||0,bike:d.bike||0,act:d.act||0,...(d.close?{close:clone(d.close)}:{}),...dayExtras(d)});} else saveLocal(); }
-const APP_VER="v63"; const DAY_EXTRAS=["fastEnd","fastEndSet","event","wt"];
+const APP_VER="v64"; const DAY_EXTRAS=["fastEnd","fastEndSet","event","wt"];
 function dayExtras(d){ const o={}; for(const k of DAY_EXTRAS) if(d[k]!=null&&d[k]!=="") o[k]=clone(d[k]); return o; }
 function persistWeek(m){ if(remote()) queueWrite("week-"+m,{type:"week",monday:m,counts:clone(getWeek(m).counts)}); else saveLocal(); }
 function persistProfile(){ if(remote()) queueWrite("profile",{type:"profile",...clone(profile)}); else saveLocal(); }
@@ -1872,7 +1887,7 @@ function openHoyEdit(){
 let hoyEditDraw=null;
 function hoySave(h){ profile.hoy=h; persistProfile(); if(hoyEditDraw) hoyEditDraw(); render(); }
 function renderHoy(){
-  renderBento();
+  renderBento(); renderEvPend();
   renderFinTip(); renderClose(); renderWeigh(); renderWeekCard();
   const tipEl=$("sumTip"); const td=fromStr(todayStr());
   if(current===todayStr()&&(td.getDay()===1||td.getDate()===1)){
@@ -1946,7 +1961,7 @@ function renderSummary(){
   $("kcalGoal").textContent="tope "+fmt(goal)+" kcal";
   const rem=goal-t.kcal; const el=$("remain");
   el.className="remain"+(rem<0?" over":"");
-  el.innerHTML=(rem>=0?`Margen hasta el tope: <b class="num">${fmt(rem)} kcal</b>`:`Te pasaste <b class="num">${fmt(-rem)} kcal</b> del tope`)+(()=>{const ev=evOf(current);if(!ev)return "";const other=((days[current]||{}).entries||[]).filter(e=>e.meal!==ev.meal).reduce((a,e)=>a+(+e.kcal||0),0);const left=goal-ev.kcal-other;return `<span class="evnote">🍖 <b>${esc(ev.name)}</b>: reservaste ${fmt(ev.kcal)} kcal. ${left>=0?`Para el resto del día te quedan <b>${fmt(left)} kcal</b>.`:`En las otras comidas ya te pasaste <b>${fmt(-left)} kcal</b> de lo previsto: en el ${esc(ev.name.toLowerCase())} andá más liviano.`}</span>`;})();
+  el.innerHTML=(rem>=0?`Margen hasta el tope: <b class="num">${fmt(rem)} kcal</b>`:`Te pasaste <b class="num">${fmt(-rem)} kcal</b> del tope`)+(()=>{const ev=evOf(current);if(!ev||ev.done)return "";const other=((days[current]||{}).entries||[]).filter(e=>e.meal!==ev.meal).reduce((a,e)=>a+(+e.kcal||0),0);const left=goal-ev.kcal-other;return `<span class="evnote">🍖 <b>${esc(ev.name)}</b>: reservaste ${fmt(ev.kcal)} kcal. ${left>=0?`Para el resto del día te quedan <b>${fmt(left)} kcal</b>.`:`En las otras comidas ya te pasaste <b>${fmt(-left)} kcal</b> de lo previsto: en el ${esc(ev.name.toLowerCase())} andá más liviano.`}</span>`;})();
   const M=[["Proteína",t.p,profile.protein,"var(--prot)"],["Carbohidratos",t.c,profile.carbs,"var(--carb)"],["Grasas",t.f,profile.fat,"var(--fat)"]];
   $("macros").innerHTML=M.map(([n,v,g,c])=>`<div class="macro"><div class="macro-head"><span><i class="dot" style="background:${c}"></i>${n}</span><span class="num">${r0(v)} / ${r0(g)} g</span></div><div class="bar"><i style="width:${Math.min(100,g?v/g*100:0)}%;background:${c}"></i></div></div>`).join("");
 }
@@ -1988,10 +2003,10 @@ function renderMeals(){
     const kc=items.reduce((a,e)=>a+(+e.kcal||0),0);
     const fm=fastMeals(), ev=evOf(current), mt=mealTarget(k,current);
     if(fm&&!fm.includes(k)&&!items.length&&!(ev&&ev.meal===k)) return `<section class="card meal-mini"><div><b>${label}</b><br><small>⏱️ Fuera de tu ventana de ayuno</small></div><button class="link" data-add="${k}" style="font-size:13px;white-space:nowrap">+ Agregar</button></section>`; const nt=(x)=>`<p class="muted num" style="margin:-4px 0 8px;font-size:12.5px">${x}</p>`;
-    const fnote=ev&&k===ev.meal?nt(`🍖 Reservado para ${esc(ev.name.toLowerCase())}: ≈ ${fmt(ev.kcal)} kcal <button class="link" data-event="1" style="font-size:12.5px">cambiar</button>`)
+    const fnote=ev&&k===ev.meal?(ev.done?nt(`✅ ${esc(ev.name)} sumado: ≈ ${fmt(ev.kcal)} kcal`):`<div class="evbox"><div>🍖 Reservado para <b>${esc(ev.name.toLowerCase())}</b>: ≈ ${fmt(ev.kcal)} kcal <button class="link" data-event="1" style="font-size:12.5px">cambiar</button></div><div class="evbtns"><button class="btn" data-evok="${current}">✅ Ya comí: sumar ${fmt(ev.kcal)} kcal</button><button class="btn ghost" data-add="${k}">Cargar lo real</button></div></div>`)
       :fm&&!fm.includes(k)?nt("⏱️ Fuera de tu ventana de ayuno"):ev?nt(`Sugerido hoy: ≈ ${fmt(mt)} kcal · liviano por ${esc(ev.name.toLowerCase())}: proteína y verdura`):fm?nt(`⏱️ Sugerido en tu ventana: ≈ ${fmt(mt)} kcal`):"";
     return `<section class="card meal"><div class="card-head"><h2>${label}</h2><span class="num">${items.length?fmt(kc)+" kcal":""}</span></div>${fnote}
-      ${items.map(e=>`<div class="entry"><div class="info"><div class="name">${esc(e.name)}</div><div class="meta num">${esc(e.amount||"")}${e.amount?" · ":""}P ${r0(e.p)} · C ${r0(e.c)} · G ${r0(e.f)}</div></div>${r80on()?`<button class="gbadge${isGusto(e)?" on":""}" data-gusto="${esc(e.id)}" title="${isGusto(e)?"Es un gusto (80/20)":"Marcar como gusto"}" aria-label="Gusto 80/20">🍫</button>`:""}<span class="kcal num">${r0(e.kcal)}</span><button class="star${isFav(e)?" on":""}" data-fav="${esc(e.id)}" aria-label="Guardar en Mi menú" title="Guardar en Mi menú">${isFav(e)?"★":"☆"}</button><button class="del" data-del="${esc(e.id)}" aria-label="Eliminar">×</button></div>`).join("")}
+      ${items.map(e=>{const gz=r80on()&&isGusto(e);return `<div class="entry${gz?" gusto":""}"><div class="info"><div class="name">${esc(e.name)}</div><div class="meta num">${gz?`<span class="gtag">🍫 gusto 20%</span> `:""}${e.evt?`<span class="gtag ev">🎉 salida</span> `:""}${esc(e.amount||"")}${e.amount?" · ":""}P ${r0(e.p)} · C ${r0(e.c)} · G ${r0(e.f)}</div></div>${r80on()?`<button class="gbadge${isGusto(e)?" on":""}" data-gusto="${esc(e.id)}" title="${isGusto(e)?"Es un gusto (80/20)":"Marcar como gusto"}" aria-label="Gusto 80/20">🍫</button>`:""}<span class="kcal num">${r0(e.kcal)}</span><button class="star${isFav(e)?" on":""}" data-fav="${esc(e.id)}" aria-label="Guardar en Mi menú" title="Guardar en Mi menú">${isFav(e)?"★":"☆"}</button><button class="del" data-del="${esc(e.id)}" aria-label="Eliminar">×</button></div>`;}).join("")}
       ${!items.length&&(()=>{const lm=lastMeal(k);return lm?`<button class="repeat" data-repeat="${k}">↻ Repetir ${label.toLowerCase()} del ${esc(clean(fDay.format(fromStr(lm.date))))} · ${fmt(lm.entries.reduce((a,e)=>a+(+e.kcal||0),0))} kcal<span class="tmeta" style="font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(lm.entries.map(e=>e.name).join(", "))}</span></button>`:"";})()||""}
       <button class="add-btn" data-add="${k}">+ Agregar a ${label.toLowerCase()}</button></section>`;
   }).join("");
@@ -4708,6 +4723,7 @@ document.addEventListener("click",e=>{
   const gb=e.target.closest("[data-gusto]"); if(gb){ const d=days[current]; const en=d&&d.entries.find(x=>x.id===gb.dataset.gusto); if(en){ en.g=!isGusto(en); persistDay(current); render(); } return; }
   const g=e.target.closest("[data-goto]"); if(g){if(g.dataset.goto==="semana")weekCur=mondayOf(current);setView(g.dataset.goto);return;}
   if(e.target.closest("[data-hoyedit]")){openHoyEdit();return;}
+  { const ok=e.target.closest("[data-evok]"); if(ok){evConfirm(ok.dataset.evok);return;} const no=e.target.closest("[data-evno]"); if(no){const d=getDay(no.dataset.evno); if(d.event) d.event.done=true; persistDay(no.dataset.evno); render(); toast("Listo, no lo sumo");return;} }
   const mdb=e.target.closest("[data-tmood]"); if(mdb){const d=getDay(current), v=+mdb.dataset.tmood, c=d.close||{note:""}; c.mood=c.mood===v?0:v; d.close=c; persistDay(current); renderBento(); renderClose(); return;}
   if(e.target.closest("[data-gofinadd]")){setView("finanzas");setTimeout(()=>{const fa=$("finAdd");if(fa)fa.scrollIntoView({behavior:"smooth",block:"start"});},80);return;}
   const q=e.target.closest("[data-quickadd]"); if(q){openAdd(current===todayStr()?guessMeal():"almuerzo");return;}
