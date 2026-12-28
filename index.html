@@ -1627,7 +1627,7 @@ function localKey(){return mode==="fb"&&fbUser?"cc-fb-"+fbUser.uid:"cc-data";}
 let _saveT=null; function saveLocalSoon(){clearTimeout(_saveT);_saveT=setTimeout(saveLocal,400);}
 function saveLocal(){ try{localStorage.setItem(localKey(),JSON.stringify({profile,days,T,favs,weeks,recipes,routine,workout,trains,fin,finMonths}))}catch(e){} }
 function persistDay(s){ if(remote()){const d=getDay(s);queueWrite("day-"+s,{type:"day",date:s,entries:clone(d.entries),water:d.water||0,done:clone(d.done||[]),steps:d.steps||0,bike:d.bike||0,act:d.act||0,...(d.close?{close:clone(d.close)}:{}),...dayExtras(d)});} else saveLocal(); }
-const APP_VER="v67"; const DAY_EXTRAS=["fastEnd","fastEndSet","event","wt"];
+const APP_VER="v69"; const DAY_EXTRAS=["fastEnd","fastEndSet","event","wt"];
 function dayExtras(d){ const o={}; for(const k of DAY_EXTRAS) if(d[k]!=null&&d[k]!=="") o[k]=clone(d[k]); return o; }
 function persistWeek(m){ if(remote()) queueWrite("week-"+m,{type:"week",monday:m,counts:clone(getWeek(m).counts)}); else saveLocal(); }
 function persistProfile(){ if(remote()) queueWrite("profile",{type:"profile",...clone(profile)}); else saveLocal(); }
@@ -3546,7 +3546,19 @@ function renderHolway(){ const el=$("holList"); if(!el) return; const toks=norm(
 /* ---------- 80/20 ---------- */
 const GUSTO_RX=/helado|alfajor|chocolate|caramelo|golosina|\btortas?\b|facturas?|medialuna|bizcocho|galletit|oreo|pizza|hamburgues|pancho|papas fritas|chips|nachos|pochoclo|empanada|napolitana|sanguch|lomito|choripan|brownie|budin|dulce de leche|\bdonas?\b|churro|gaseosa|\bcoca\b|sprite|fanta|pepsi|cerveza|\bvinos?\b|fernet|whisky|vodka|\bgin\b|trago|frit[oa]s?\b|rebozad|snack|turron|bombon|mantecol|chipa|criollitas|bizcochitos/;
 const GUSTO_NO=/fit\b|fit |proteic|whey|light|zero|sin az[uú]car|0%|diet|casero sin aceite|sin aceite/;
-function autoGusto(e){ const n=norm(e.name||""); if(GUSTO_NO.test(n)) return false; if(e.cat==="dulce"||e.cat==="snack") return true; return GUSTO_RX.test(n); }
+// Carnes, verduras, frutas y legumbres no son gusto (salvo que sean fritas o rebozadas). Las hamburguesas de pollo, pavo o caseras tampoco.
+const GUSTO_SANO=/hamburguesas? (casera|de pollo|de pavo|de pescado|de lentejas|de garbanzos|vegetal|de espinaca)|medallon de pollo|pata y muslo/;
+// Gusto = comida calórica y chatarra/ultraprocesada: dulces, snacks, comida rápida, alcohol, frituras.
+// No cuenta: lo chico (menos de 100 kcal, ej. un caramelo o una cucharadita de dulce de leche) ni lo alto en proteína (≥30% de las kcal).
+const GUSTO_FAST=/mc ?donald|mcdonalds|burger king|\bbk\b|mostaza|kfc|wendy|subway|carls jr|popeyes|pizza hut|domino|big mac|cuarto de libra|mc ?flurry|mc ?nifica|whopper|nuggets?|salchicha|panchos?|lays|doritos|pringles|cheetos|palitos|grido|freddo|lucciano|daniel|chungo|persicco|rapanui|havanna|cadbury|milka|kinder|bonobon|rocklets|rhodesia|tita|toddy|pepitos|chocolinas|terrabusi|tortuguita|cerealitas dulces/;
+function autoGusto(e){ const n=norm(e.name||""), kc=+e.kcal||0;
+  if(GUSTO_NO.test(n)||GUSTO_SANO.test(n)) return false;
+  const junk=e.cat==="dulce"||e.cat==="snack"||GUSTO_FAST.test(n)||GUSTO_RX.test(n);
+  if(!junk) return false;
+  if(["proteina","verdura","fruta","legumbre"].includes(e.cat)&&!/frit|rebozad|empanad|nugget|papas fritas|bastones/.test(n)&&!GUSTO_FAST.test(n)) return false;
+  if(kc&&kc<100) return false;
+  if(kc&&(+e.p||0)*4/kc>=0.30) return false;
+  return true; }
 function isGusto(e){ return e.g===true||e.g===false?e.g:autoGusto(e); }
 function r80on(){ return !!(profile.r8020&&profile.r8020.on); }
 // Una comida cuenta como "comida libre" solo si el gusto es grande (≥400 kcal o la mitad o más de esa comida, con al menos 250 kcal).
