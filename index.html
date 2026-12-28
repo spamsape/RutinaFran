@@ -470,6 +470,8 @@
   .evbox{background:var(--t-y);border-radius:14px;padding:10px 12px;margin:-2px 0 10px;font-size:13.5px}
   .evbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
   .evbtns .btn{flex:1 1 auto;width:auto;min-height:40px;font-size:13.5px;padding:8px 12px}
+  .evk{display:flex;align-items:center;gap:6px;flex:1 1 100%;font-size:13px;font-weight:600}
+  .evk .input{width:110px;height:40px;text-align:center;font-weight:700}
   .themeseg{display:flex;gap:4px;background:var(--soft);border-radius:14px;padding:4px}
   .themeseg button{flex:1;border:0;background:none;border-radius:11px;padding:9px 4px;font-weight:600;font-size:13.5px;color:var(--muted)}
   .themeseg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
@@ -842,10 +844,44 @@ const FOODS = [
   ["Lechuga","verdura",15,1.4,2.9,0.2,"1 plato (60 g)",60],
   ["Zanahoria","verdura",41,0.9,10,0.2,"1 zanahoria (80 g)",80],
   ["Cebolla","verdura",40,1.1,9.3,0.1,"½ cebolla (60 g)",60],
-  ["Espinaca","verdura",23,2.9,3.6,0.4,"1 taza cocida (180 g)",180],
+  ["Espinaca cocida","verdura",23,2.9,3.6,0.4,"1 taza cocida (180 g)",180],
   ["Berenjena","verdura",25,1,6,0.2,"1 porción (150 g)",150],
   ["Champiñones","verdura",22,3.1,3.3,0.3,"1 taza (100 g)",100],
   ["Ensalada mixta (sin aceite)","verdura",20,1,4,0.2,"1 plato (200 g)",200],
+  ["Espinaca cruda (ensalada)","verdura",23,2.9,3.6,0.4,"1 taza (30 g)",30],
+  ["Acelga cocida","verdura",20,1.9,4.1,0.1,"1 taza cocida (175 g)",175],
+  ["Acelga cruda","verdura",19,1.8,3.7,0.2,"1 taza (36 g)",36],
+  ["Rúcula","verdura",25,2.6,3.7,0.7,"1 plato (40 g)",40],
+  ["Radicheta","verdura",23,1.7,4.7,0.3,"1 plato (50 g)",50],
+  ["Berro","verdura",11,2.3,1.3,0.1,"1 plato (40 g)",40],
+  ["Kale","verdura",49,4.3,8.8,0.9,"1 taza (67 g)",67],
+  ["Repollo blanco","verdura",25,1.3,5.8,0.1,"1 taza picado (90 g)",90],
+  ["Repollo colorado","verdura",31,1.4,7.4,0.2,"1 taza picado (90 g)",90],
+  ["Coliflor","verdura",25,1.9,5,0.3,"1 taza (100 g)",100],
+  ["Repollitos de Bruselas","verdura",43,3.4,9,0.3,"1 taza (90 g)",90],
+  ["Pepino","verdura",15,0.7,3.6,0.1,"1 pepino (200 g)",200],
+  ["Chauchas","verdura",31,1.8,7,0.2,"1 taza (125 g)",125],
+  ["Remolacha hervida","verdura",44,1.7,10,0.2,"1 remolacha (100 g)",100],
+  ["Arvejas","verdura",81,5.4,14.5,0.4,"½ taza (80 g)",80],
+  ["Cebolla de verdeo","verdura",32,1.8,7.3,0.2,"1 planta (15 g)",15],
+  ["Puerro","verdura",61,1.5,14,0.3,"1 puerro (90 g)",90],
+  ["Apio","verdura",16,0.7,3,0.2,"1 rama (40 g)",40],
+  ["Morrón rojo","verdura",31,1,6,0.3,"1 morrón (150 g)",150],
+  ["Morrón verde","verdura",20,0.9,4.6,0.2,"1 morrón (150 g)",150],
+  ["Zucchini","verdura",17,1.2,3.1,0.3,"1 zucchini (200 g)",200],
+  ["Zapallo cabutia","verdura",34,1,8.2,0.1,"1 porción (200 g)",200],
+  ["Calabaza","verdura",26,1,6.5,0.1,"1 porción (200 g)",200],
+  ["Espárragos","verdura",20,2.2,3.9,0.1,"1 atado chico (100 g)",100],
+  ["Alcaucil","verdura",47,3.3,10.5,0.2,"1 alcaucil (120 g)",120],
+  ["Hinojo","verdura",31,1.2,7.3,0.2,"1 bulbo chico (100 g)",100],
+  ["Rabanitos","verdura",16,0.7,3.4,0.1,"5 rabanitos (50 g)",50],
+  ["Brotes de soja","verdura",30,3,6,0.2,"1 taza (100 g)",100],
+  ["Palmitos","verdura",28,2.5,4.6,0.6,"3 palmitos (100 g)",100],
+  ["Ajo","verdura",149,6.4,33,0.5,"1 diente (5 g)",5],
+  ["Chaucha / vegetales para wok (mix)","verdura",30,1.8,6,0.2,"1 taza (100 g)",100],
+  ["Choclo desgranado (lata)","verdura",81,2.5,17,1,"½ taza (80 g)",80],
+  ["Tomate cherry","verdura",18,0.9,3.9,0.2,"10 cherrys (100 g)",100],
+  ["Mix de hojas verdes","verdura",20,1.8,3.5,0.3,"1 plato (50 g)",50],
   ["Ensalada César sin pollo (con aderezo y croutons)","comida",160,4.5,8,12.5,"1 plato (250 g)",250],
   ["Ensalada César con pollo (con aderezo y croutons)","comida",150,11,5.5,9.5,"1 plato (300 g)",300],
   ["Ensalada de rúcula y parmesano (con aceite)","comida",125,5.5,3,10,"1 plato (160 g)",160],
@@ -1034,6 +1070,12 @@ for(const a of [
  ["Tarta de manzana streusel",320,3.5,46,13.5,110,"manzana crumble streusel"],
 ]){ const [n,kc,pp,cc,ff,g,kw]=a; const tarta=/^(Tarta|Mil|Cheese)/.test(n);
   FOODS.push({name:`La Vicente López: ${n}`,cat:"dulce",kcal:kc,p:pp,c:cc,f:ff,portion:`1 porción mediana (${g} g)`,pg:g,unit:"g",ug:g,u:["porción","porciones"],pkg:0,note:"estimado por ingredientes",kw:"vicente lopez confiteria torta tarta "+kw,bake:true}); }
+/* Hamburguesas de pollo de pata y muslo (de carnicería o caseras), pesadas en crudo. FatSecret genérico: 152 kcal, P 19,1, G 7,9 cada 100 g. */
+for(const a of [
+ ["Hamburguesa de pollo (pata y muslo)",152,19.1,0,7.9,"hamburguesa pollo pata muslo medallon carniceria casera"],
+ ["Hamburguesa de pollo (pata y muslo, sin piel)",125,19.5,0,5,"hamburguesa pollo pata muslo sin piel medallon magra"],
+]){ const [name,kc,pp,cc,ff,kw]=a;
+  FOODS.push({name,cat:"proteina",kcal:kc,p:pp,c:cc,f:ff,portion:"1 hamburguesa mediana (100 g en crudo)",pg:100,unit:"g",ug:100,u:["hamburguesa","hamburguesas"],pkg:0,note:"peso en crudo; cocinada a la plancha sin aceite",kw,bake:true}); }
 for(const a of [["Ananá fizz","bebida",60,0,14,0,"1 copa (150 ml)",150,"navidad fiestas brindis anana"],["Clericó","bebida",80,0.2,12,0,"1 vaso (200 ml)",200,"navidad fiestas vino frutas"]])
   FOODS.push({name:a[0],cat:a[1],kcal:a[2],p:a[3],c:a[4],f:a[5],portion:a[6],pg:a[7],unit:"ml",kw:a[8],note:"aprox."});
 
@@ -1222,12 +1264,12 @@ function renderWeighProg(){ const el=$("weighProg"); if(!el) return; const W=wee
 
 /* ---------- Evento planificado (asado, salida): se reserva y el resto del día va más liviano ---------- */
 const EVENT_PRESETS=[["🍖","Asado",[["Liviano","carne magra + ensalada",900],["Normal","chori + carne + ensalada + pan",1500],["Con todo","achuras, pan, postre y algo de alcohol",2200]]],["🍕","Pizza / cumple",[["Liviano","2 porciones + 1 bebida light",650],["Normal","3–4 porciones + bebida",1100],["Con todo","5 porciones, bebida y torta",1800]]],["🍻","Salida / tragos",[["Liviano","2 tragos con bebida light",400],["Normal","3–4 tragos + algo para picar",900],["Con todo","5+ tragos y comida al salir",1600]]],["🍽️","Restaurante",[["Liviano","plato principal y agua",800],["Normal","entrada o postre + principal",1200],["Con todo","entrada, principal, postre y vino",1800]]]];
-function evConfirm(ds){ const d=getDay(ds), ev=d.event; if(!ev) return; const k=+ev.kcal||0;
-  d.entries=d.entries||[]; d.entries.push({id:uid(),meal:ev.meal||"cena",name:`${ev.name} (aprox.)`,amount:"estimado de la reserva",kcal:k,p:r1(k*0.2/4),c:r1(k*0.4/4),f:r1(k*0.4/9),cat:"comida",evt:1});
+function evConfirm(ds,kk){ const d=getDay(ds), ev=d.event; if(!ev) return; const k=kk>0?Math.round(kk):(+ev.kcal||0); if(kk>0) ev.kcal=k;
+  d.entries=d.entries||[]; d.entries.push({id:uid(),meal:ev.meal||"cena",name:`${ev.name} (aprox.)`,amount:kk>0?"aproximado tuyo":"estimado de la reserva",kcal:k,p:r1(k*0.2/4),c:r1(k*0.4/4),f:r1(k*0.4/9),cat:"comida",evt:1});
   ev.done=true; persistDay(ds); render(); toast(`Sumé ${fmt(k)} kcal de ${ev.name.toLowerCase()}`); }
 function evPending(){ const t=todayStr(), out=[]; for(let i=1;i<=7;i++){ const ds=addDays(t,-i), ev=evOf(ds); if(ev&&!ev.done) out.push([ds,ev]); } return out; }
 function renderEvPend(){ const el=$("evPend"); if(!el) return; const L=evPending(); el.hidden=!L.length; if(!L.length) return;
-  el.innerHTML=L.map(([ds,ev])=>`<p style="margin:0 0 8px"><b>🎉 ${esc(clean(fDay.format(fromStr(ds))))}:</b> reservaste ${fmt(ev.kcal)} kcal para ${esc(ev.name.toLowerCase())} y todavía no se sumaron. ¿Comiste eso?</p><div class="evbtns" style="margin-bottom:6px"><button class="btn" data-evok="${ds}">✅ Sí, sumar ${fmt(ev.kcal)} kcal</button><button class="btn ghost" data-evno="${ds}">No pasó</button></div>`).join(""); }
+  el.innerHTML=L.map(([ds,ev])=>`<p style="margin:0 0 8px"><b>🎉 ${esc(clean(fDay.format(fromStr(ds))))}:</b> reservaste ${fmt(ev.kcal)} kcal para ${esc(ev.name.toLowerCase())} y todavía no se sumaron. Poné cuánto calculás que comiste y sumalo.</p><div class="evbtns" style="margin-bottom:6px"><label class="evk"><span>Calorías aprox.</span><input class="input num" type="text" inputmode="numeric" data-evkin="${ds}" value="${ev.kcal}" aria-label="Calorías aproximadas"><span>kcal</span></label><button class="btn" data-evok="${ds}">✅ Sumar</button><button class="btn ghost" data-evno="${ds}">No pasó</button></div>`).join(""); }
 function evOf(ds){ const d=days[ds]; return d&&d.event&&+d.event.kcal>0?d.event:null; }
 function mealTarget(k,ds){ const g=+profile.kcal||2000; const ev=evOf(ds);
   if(!ev){ return fastMeals()?Math.round(g*mealShare(k)/10)*10:0; }
@@ -1585,7 +1627,7 @@ function localKey(){return mode==="fb"&&fbUser?"cc-fb-"+fbUser.uid:"cc-data";}
 let _saveT=null; function saveLocalSoon(){clearTimeout(_saveT);_saveT=setTimeout(saveLocal,400);}
 function saveLocal(){ try{localStorage.setItem(localKey(),JSON.stringify({profile,days,T,favs,weeks,recipes,routine,workout,trains,fin,finMonths}))}catch(e){} }
 function persistDay(s){ if(remote()){const d=getDay(s);queueWrite("day-"+s,{type:"day",date:s,entries:clone(d.entries),water:d.water||0,done:clone(d.done||[]),steps:d.steps||0,bike:d.bike||0,act:d.act||0,...(d.close?{close:clone(d.close)}:{}),...dayExtras(d)});} else saveLocal(); }
-const APP_VER="v64"; const DAY_EXTRAS=["fastEnd","fastEndSet","event","wt"];
+const APP_VER="v67"; const DAY_EXTRAS=["fastEnd","fastEndSet","event","wt"];
 function dayExtras(d){ const o={}; for(const k of DAY_EXTRAS) if(d[k]!=null&&d[k]!=="") o[k]=clone(d[k]); return o; }
 function persistWeek(m){ if(remote()) queueWrite("week-"+m,{type:"week",monday:m,counts:clone(getWeek(m).counts)}); else saveLocal(); }
 function persistProfile(){ if(remote()) queueWrite("profile",{type:"profile",...clone(profile)}); else saveLocal(); }
@@ -2003,7 +2045,7 @@ function renderMeals(){
     const kc=items.reduce((a,e)=>a+(+e.kcal||0),0);
     const fm=fastMeals(), ev=evOf(current), mt=mealTarget(k,current);
     if(fm&&!fm.includes(k)&&!items.length&&!(ev&&ev.meal===k)) return `<section class="card meal-mini"><div><b>${label}</b><br><small>⏱️ Fuera de tu ventana de ayuno</small></div><button class="link" data-add="${k}" style="font-size:13px;white-space:nowrap">+ Agregar</button></section>`; const nt=(x)=>`<p class="muted num" style="margin:-4px 0 8px;font-size:12.5px">${x}</p>`;
-    const fnote=ev&&k===ev.meal?(ev.done?nt(`✅ ${esc(ev.name)} sumado: ≈ ${fmt(ev.kcal)} kcal`):`<div class="evbox"><div>🍖 Reservado para <b>${esc(ev.name.toLowerCase())}</b>: ≈ ${fmt(ev.kcal)} kcal <button class="link" data-event="1" style="font-size:12.5px">cambiar</button></div><div class="evbtns"><button class="btn" data-evok="${current}">✅ Ya comí: sumar ${fmt(ev.kcal)} kcal</button><button class="btn ghost" data-add="${k}">Cargar lo real</button></div></div>`)
+    const fnote=ev&&k===ev.meal?(ev.done?nt(`✅ ${esc(ev.name)} sumado: ≈ ${fmt(ev.kcal)} kcal`):`<div class="evbox"><div>🍖 Reservado para <b>${esc(ev.name.toLowerCase())}</b>: ≈ ${fmt(ev.kcal)} kcal <button class="link" data-event="1" style="font-size:12.5px">cambiar</button></div><div class="evbtns"><label class="evk"><span>Calorías aprox.</span><input class="input num" type="text" inputmode="numeric" data-evkin="${current}" value="${ev.kcal}" aria-label="Calorías aproximadas"><span>kcal</span></label><button class="btn" data-evok="${current}">✅ Ya comí: sumar</button></div><button class="link" data-add="${k}" style="font-size:12.5px;margin-top:6px">o cargar comida por comida</button></div>`)
       :fm&&!fm.includes(k)?nt("⏱️ Fuera de tu ventana de ayuno"):ev?nt(`Sugerido hoy: ≈ ${fmt(mt)} kcal · liviano por ${esc(ev.name.toLowerCase())}: proteína y verdura`):fm?nt(`⏱️ Sugerido en tu ventana: ≈ ${fmt(mt)} kcal`):"";
     return `<section class="card meal"><div class="card-head"><h2>${label}</h2><span class="num">${items.length?fmt(kc)+" kcal":""}</span></div>${fnote}
       ${items.map(e=>{const gz=r80on()&&isGusto(e);return `<div class="entry${gz?" gusto":""}"><div class="info"><div class="name">${esc(e.name)}</div><div class="meta num">${gz?`<span class="gtag">🍫 gusto 20%</span> `:""}${e.evt?`<span class="gtag ev">🎉 salida</span> `:""}${esc(e.amount||"")}${e.amount?" · ":""}P ${r0(e.p)} · C ${r0(e.c)} · G ${r0(e.f)}</div></div>${r80on()?`<button class="gbadge${isGusto(e)?" on":""}" data-gusto="${esc(e.id)}" title="${isGusto(e)?"Es un gusto (80/20)":"Marcar como gusto"}" aria-label="Gusto 80/20">🍫</button>`:""}<span class="kcal num">${r0(e.kcal)}</span><button class="star${isFav(e)?" on":""}" data-fav="${esc(e.id)}" aria-label="Guardar en Mi menú" title="Guardar en Mi menú">${isFav(e)?"★":"☆"}</button><button class="del" data-del="${esc(e.id)}" aria-label="Eliminar">×</button></div>`;}).join("")}
@@ -4126,7 +4168,7 @@ function protPools(){
       mains.push({key:"h:"+norm(nm),items:[it],txt:lab,q1:q===1,n}); } }
   return {mains,sides,fromHistory:mains.length>0};
 }
-const GEN_SIDES=["Brócoli","Ensalada mixta (sin aceite)","Zapallito","Papa hervida","Batata (hervida o al horno)","Arroz blanco (cocido)","Palta","Tomate","Espinaca"];
+const GEN_SIDES=["Brócoli","Ensalada mixta (sin aceite)","Zapallito","Papa hervida","Batata (hervida o al horno)","Arroz blanco (cocido)","Palta","Tomate","Espinaca cocida"];
 function protPoolsGeneral(){
   const mains=[];
   for(const s of PROT_SRC){ const f=foodByName(s.food); if(!f) continue;
@@ -4723,7 +4765,7 @@ document.addEventListener("click",e=>{
   const gb=e.target.closest("[data-gusto]"); if(gb){ const d=days[current]; const en=d&&d.entries.find(x=>x.id===gb.dataset.gusto); if(en){ en.g=!isGusto(en); persistDay(current); render(); } return; }
   const g=e.target.closest("[data-goto]"); if(g){if(g.dataset.goto==="semana")weekCur=mondayOf(current);setView(g.dataset.goto);return;}
   if(e.target.closest("[data-hoyedit]")){openHoyEdit();return;}
-  { const ok=e.target.closest("[data-evok]"); if(ok){evConfirm(ok.dataset.evok);return;} const no=e.target.closest("[data-evno]"); if(no){const d=getDay(no.dataset.evno); if(d.event) d.event.done=true; persistDay(no.dataset.evno); render(); toast("Listo, no lo sumo");return;} }
+  { const ok=e.target.closest("[data-evok]"); if(ok){const box=ok.closest(".evbtns"), inEl=box&&box.querySelector("[data-evkin]"); const v=inEl?+String(inEl.value).replace(/\D/g,""):0; if(inEl&&!(v>0)){toast("Poné las calorías aproximadas");inEl.focus();return;} evConfirm(ok.dataset.evok,v);return;} const no=e.target.closest("[data-evno]"); if(no){const d=getDay(no.dataset.evno); if(d.event) d.event.done=true; persistDay(no.dataset.evno); render(); toast("Listo, no lo sumo");return;} }
   const mdb=e.target.closest("[data-tmood]"); if(mdb){const d=getDay(current), v=+mdb.dataset.tmood, c=d.close||{note:""}; c.mood=c.mood===v?0:v; d.close=c; persistDay(current); renderBento(); renderClose(); return;}
   if(e.target.closest("[data-gofinadd]")){setView("finanzas");setTimeout(()=>{const fa=$("finAdd");if(fa)fa.scrollIntoView({behavior:"smooth",block:"start"});},80);return;}
   const q=e.target.closest("[data-quickadd]"); if(q){openAdd(current===todayStr()?guessMeal():"almuerzo");return;}
