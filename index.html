@@ -185,7 +185,8 @@
   .gbadge.on{opacity:1;filter:none}
   .entry.gusto{background:var(--t-p);border-radius:12px;padding-left:10px;padding-right:6px;box-shadow:inset 4px 0 0 var(--t-p-ink);border-bottom-color:transparent;margin:3px 0}
   .gtag{display:inline-block;font-size:11px;font-weight:700;color:var(--t-p-ink);background:var(--card);border-radius:8px;padding:0 6px;margin-right:2px;white-space:nowrap}
-  #evPend{display:block}
+  #evPend,#tripBan{display:block}
+  #tripBan[hidden]{display:none!important}
   #evPend[hidden]{display:none!important}
   .gtag.ev{color:var(--t-y-ink)}
   .hsrc{margin:8px 0 0;padding-left:18px;font-size:13.5px;line-height:1.55}
@@ -522,6 +523,7 @@
     <div class="hoyhead" data-fixed="top"><button class="hoyedit" data-hoyedit="1">✏️ Personalizar Hoy</button></div>
     <section class="card tip" id="sumTip" hidden></section>
     <section class="card tip" id="evPend" hidden></section>
+    <section class="card tip" id="tripBan" hidden></section>
     <section class="card tip" id="finTip" hidden></section>
     <section class="card" id="weekAI" hidden></section>
     <section class="tile t-cal" id="blk-cal" data-blk="cal"></section>
@@ -541,6 +543,7 @@
       <div class="chips" id="dailySugg" style="margin:10px 0 0"></div>
     </section>
     <section class="tile t-p wide" id="blk-animo" data-blk="animo"></section>
+    <section class="tile t-ent wide" id="blk-ia" data-blk="ia"></section>
     <section class="card" id="closeCard" data-blk="cierre" hidden></section>
     <section class="card" id="trainMini" data-blk="entdet" hidden></section>
     <section class="card" id="weekMini"></section>
@@ -1264,6 +1267,51 @@ function renderWeighProg(){ const el=$("weighProg"); if(!el) return; const W=wee
 
 /* ---------- Evento planificado (asado, salida): se reserva y el resto del día va más liviano ---------- */
 const EVENT_PRESETS=[["🍖","Asado",[["Liviano","carne magra + ensalada",900],["Normal","chori + carne + ensalada + pan",1500],["Con todo","achuras, pan, postre y algo de alcohol",2200]]],["🍕","Pizza / cumple",[["Liviano","2 porciones + 1 bebida light",650],["Normal","3–4 porciones + bebida",1100],["Con todo","5 porciones, bebida y torta",1800]]],["🍻","Salida / tragos",[["Liviano","2 tragos con bebida light",400],["Normal","3–4 tragos + algo para picar",900],["Con todo","5+ tragos y comida al salir",1600]]],["🍽️","Restaurante",[["Liviano","plato principal y agua",800],["Normal","entrada o postre + principal",1200],["Con todo","entrada, principal, postre y vino",1800]]]];
+
+function renderTripBan(){ const el=$("tripBan"); if(!el) return; const t=tripCfg(), on=onTrip(current); el.hidden=!on; if(!on) return; const w=tripWeek(current);
+  el.innerHTML=`<div style="flex:1"><p style="margin:0 0 6px"><b>✈️ Modo viaje hasta el ${esc(dShort(t.to))}</b> · ${tripLvl()[1]}</p>
+   <p style="margin:0 0 6px;font-size:13.5px">Tope de mantenimiento: <b>${fmt(tripKcal())} kcal/día</b>. Se mira la semana: esta semana de viaje llevás <b class="num">${fmt(w.k)}</b> de <b class="num">${fmt(w.budget)}</b> kcal hasta hoy.</p>
+   <p class="muted" style="margin:0 0 8px;font-size:12.5px">La rutina está en pausa: los días de viaje no cuentan como entreno fallado. Priorizá proteína en cada comida y caminá.</p>
+   <button class="link" data-tripopen="1" style="font-size:13px">Cambiar o terminar el viaje</button></div>`; }
+let tripLvlSel="mucho";
+function openTrip(){ const t=tripCfg()||{}; const td=todayStr();
+  tripLvlSel=(t&&t.lvl)||"mucho";
+  openSheet("✈️ Modo viaje",`<p class="muted" style="margin:0 0 12px">Mientras viajás no entrenás, así que no tiene sentido seguir en déficit: la app te pone un <b>tope de mantenimiento</b> (lo que gastás sin gimnasio) y lo mira <b>por semana</b>, así un día de más se compensa con otro sin culpa. La rutina queda en pausa y no perdés rachas.</p>
+    <div class="sizes" style="gap:10px;display:flex"><label style="flex:1"><span class="muted" style="font-size:12.5px">Desde</span><input class="input" type="date" id="trFrom" value="${t.from||td}"></label><label style="flex:1"><span class="muted" style="font-size:12.5px">Hasta</span><input class="input" type="date" id="trTo" value="${t.to||addDays(td,7)}"></label></div>
+    <div class="section-label">¿Cuánto vas a caminar?</div>
+    <div class="chips" id="trLvl">${TRIP_LVLS.map(([k,l,d])=>`<button class="chip${tripLvl(t)[0]===k?" on":""}" data-triplvl="${k}" title="${esc(d)}">${l}</button>`).join("")}</div>
+    <p class="muted" id="trLvlTxt" style="margin:2px 0 0;font-size:12.5px">${esc(tripLvl(t)[2])}</p>
+    <div class="tripsum" style="margin:12px 0"><div><span>Tope en el viaje (sin gym)</span><b class="num" id="trK">${fmt(tripKcal(t))} kcal/día</b><small class="num">tu basal: ${fmt((calcGoals(profile)||{}).bmr||0)} kcal · tu tope normal: ${fmt(+profile.kcal||2000)} kcal</small></div></div>
+    <button class="btn" data-tripsave="1">${tripCfg()?"Guardar cambios":"Activar modo viaje"}</button>
+    ${tripCfg()?`<button class="btn ghost" data-tripend="1" style="margin-top:8px">Terminar el viaje (volver a la normalidad)</button>`:""}`); }
+/* ---------- Día de rescate: si una semana no llegás a todos tus días, juntás lo más importante de lo que te falta ---------- */
+function weekPending(s){ const done=weekDoneIds(addDays(s,1)); if(trains[s]&&trains[s].rescue) trains[s].rescue.forEach(i=>done.add(i)); return routineOrder().filter(d=>!done.has(d.id)&&d.exercises.length); }
+function weekMissed(s){ const out=[]; for(let x=mondayOf(s);x<s;x=addDays(x,1)){ if(x<TRAIN_SINCE) continue; const b=baseSched(x); if(b&&!trainDone(x)&&!moves()[x]) out.push(x); } return out; }
+function buildRescue(ids){ const days=ids.map(i=>workout.days.find(d=>d.id===i)).filter(Boolean); if(!days.length) return [];
+  const per=Math.max(2,Math.ceil(7/days.length)), sets=days.length>=3?2:3, seen=new Set(), out=[];
+  for(const d of days) for(const e of d.exercises.slice(0,per)){ const k=e.key||exKey(e.name); if(seen.has(k)||out.length>=8) continue; seen.add(k); out.push({...e,sets:Math.min(e.sets||3,sets),from:d.name}); }
+  return out; }
+let rescSel=null;
+function openRescue(){ const pend=weekPending(current); rescSel=rescSel&&rescSel.filter(i=>pend.some(d=>d.id===i)).length?rescSel:pend.slice(0,2).map(d=>d.id);
+  const draw=()=>{ const ex=buildRescue(rescSel); const el=$("rescPrev"); if(!el) return;
+    el.innerHTML=ex.length?`<p class="muted" style="margin:0 0 6px;font-size:12.5px">${ex.length} ejercicios · ≈ ${Math.round(8+ex.reduce((a,e)=>a+(e.sets||2)*2.8,0))} min</p>`+ex.map(e=>`<div class="dayrow"><div class="info"><div class="name">${esc(e.name)}</div><div class="meta">${e.sets} series · ${esc(e.from)}</div></div></div>`).join(""):`<p class="muted">Elegí al menos un día.</p>`; };
+  openSheet("🛟 Día de rescate",`<p class="muted" style="margin:0 0 10px">Si esta semana no llegás a todos tus días, juntás en una sola sesión lo más importante de lo que te falta (los primeros ejercicios de cada día, que suelen ser los básicos), con menos series para que no sea eterno. Así salvás la semana y llegás a tu mínimo. Ponele el nombre que quieras.</p>
+    <label class="muted" style="font-size:12.5px">Nombre</label><input class="input" id="rescName" maxlength="40" value="Día de rescate" style="margin:4px 0 12px">
+    <div class="section-label" style="margin-top:0">¿Qué días te faltan juntar?</div>
+    <div class="chips" id="rescDays">${pend.length?pend.map(d=>`<button class="chip${rescSel.includes(d.id)?" on":""}" data-rescday="${d.id}">${esc(d.name)}</button>`).join(""):`<span class="muted">Esta semana ya hiciste todos tus días 💪</span>`}</div>
+    <div id="rescPrev" style="margin:10px 0 12px"></div>
+    <button class="btn" data-rescgo="1" ${pend.length?"":"disabled"}>Empezar ${current===todayStr()?"hoy":"este día"}</button>
+    <p class="muted" style="margin:8px 0 0;font-size:12px">Los días que juntes quedan cumplidos esta semana.</p>`);
+  draw(); rescDraw=draw; }
+let rescDraw=null;
+function startRescue(){ const ids=(rescSel||[]).slice(); if(!ids.length) return; const name=(($("rescName")||{}).value||"").trim()||"Día de rescate";
+  const ex=buildRescue(ids); trains[current]={date:current,dayId:"rescate",dayName:name,rescue:ids,ex:ex.map(e=>({key:e.key||exKey(e.name),name:e.name,target:tgt(e),rmin:e.rmin,rmax:e.rmax,sets:Array.from({length:e.sets||2},()=>({w:"",r:""}))}))};
+  const m=mondayOf(current); for(let i=0;i<7;i++){ const x=addDays(m,i); if(x===current) continue; const b=(()=>{ if(onTrip(x)) return null; const wd=fromStr(x).getDay(); return workout.days.find(d=>d.wdays&&d.wdays.includes(wd))||null; })();
+    if(b&&ids.includes(b.id)&&!trainOwn(x)&&!moves()[x]) moves()[x]=current; }
+  persistWorkout(); persistTrain(current); closeSheet(); render(); toast(`Arrancó ${name}`); }
+function rescueHint(){ if(current!==todayStr()||trains[current]||!hasSchedule()) return ""; const miss=weekMissed(current), pend=weekPending(current);
+  if(!miss.length||pend.length<2) return "";
+  return `<div class="movebox">🛟 Esta semana te quedó pendiente ${miss.length===1?"un día":`${miss.length} días`} (${esc(miss.map(dShort).join(", "))}). Si no llegás a todos, hacé un <b>día de rescate</b> que junta lo más importante de lo que te falta. <button class="link" data-rescue="1">Armarlo</button></div>`; }
 function evConfirm(ds,kk){ const d=getDay(ds), ev=d.event; if(!ev) return; const k=kk>0?Math.round(kk):(+ev.kcal||0); if(kk>0) ev.kcal=k;
   d.entries=d.entries||[]; d.entries.push({id:uid(),meal:ev.meal||"cena",name:`${ev.name} (aprox.)`,amount:kk>0?"aproximado tuyo":"estimado de la reserva",kcal:k,p:r1(k*0.2/4),c:r1(k*0.4/4),f:r1(k*0.4/9),cat:"comida",evt:1});
   ev.done=true; persistDay(ds); render(); toast(`Sumé ${fmt(k)} kcal de ${ev.name.toLowerCase()}`); }
@@ -1271,7 +1319,7 @@ function evPending(){ const t=todayStr(), out=[]; for(let i=1;i<=7;i++){ const d
 function renderEvPend(){ const el=$("evPend"); if(!el) return; const L=evPending(); el.hidden=!L.length; if(!L.length) return;
   el.innerHTML=L.map(([ds,ev])=>`<p style="margin:0 0 8px"><b>🎉 ${esc(clean(fDay.format(fromStr(ds))))}:</b> reservaste ${fmt(ev.kcal)} kcal para ${esc(ev.name.toLowerCase())} y todavía no se sumaron. Poné cuánto calculás que comiste y sumalo.</p><div class="evbtns" style="margin-bottom:6px"><label class="evk"><span>Calorías aprox.</span><input class="input num" type="text" inputmode="numeric" data-evkin="${ds}" value="${ev.kcal}" aria-label="Calorías aproximadas"><span>kcal</span></label><button class="btn" data-evok="${ds}">✅ Sumar</button><button class="btn ghost" data-evno="${ds}">No pasó</button></div>`).join(""); }
 function evOf(ds){ const d=days[ds]; return d&&d.event&&+d.event.kcal>0?d.event:null; }
-function mealTarget(k,ds){ const g=+profile.kcal||2000; const ev=evOf(ds);
+function mealTarget(k,ds){ const g=kGoal(ds); const ev=evOf(ds);
   if(!ev){ return fastMeals()?Math.round(g*mealShare(k)/10)*10:0; }
   if(k===ev.meal) return +ev.kcal; const used=(fastMeals()||MEALS.map(m=>m[0])).filter(m=>m!==ev.meal); if(!used.includes(k)) return 0;
   const tot=used.reduce((a,m)=>a+(MEAL_SHARE[m]||0),0)||1; return Math.max(0,Math.round((g-ev.kcal)*(MEAL_SHARE[k]||0)/tot/10)*10); }
@@ -1435,7 +1483,7 @@ function fastBoxHtml(){ const s=fastState(); if(!s) return ""; const f=fastCfg()
   const lastTxt=s.last?`<p class="muted" style="margin:6px 0 0;font-size:12.5px">Tu última comida cargada: <b>${(s.last.toDateString()===new Date().toDateString()?"hoy":"ayer")} a las ${hhmm(s.last)}</b>. Lo calculo con tu esquema ${esc(f.scheme)} (${24-fastWinH(f)} h de ayuno).</p>`:`<p class="muted" style="margin:6px 0 0;font-size:12.5px">Cuando cargues tus comidas, calculo solo tu próxima ventana. Mientras, uso tu horario fijo.</p>`;
   if(s.ready) return `<div class="fastbox">🍽️ <b>¡Ya podés comer!</b> Cumpliste tu ayuno a las <b class="num">${hhmm(s.next)}</b> (llevás ${durTxt(s.since)}). Cada vez que cargás una comida, las ${24-fastWinH(f)} h se vuelven a contar desde ahí.${lastTxt}${links}</div>`;
   if(s.open) return `<div class="fastbox">🍽️ <b>Ventana para comer abierta</b> · cierra a las <b class="num">${hhmm(s.close)}</b>, faltan ${durTxt(s.left)}<div class="bar"><i style="width:${Math.min(100,s.since/s.W*100)}%;background:var(--green)"></i></div>${s.first?`<p class="muted" style="margin:6px 0 0;font-size:12.5px">Arrancó con tu primera comida a las ${hhmm(s.first)}. Después de la última, ayunás ${24-fastWinH(f)} h.</p>`:""}${links}</div>`;
-  const t=totals(todayStr()); const g=+profile.kcal||2000; const low=t.kcal>0&&t.kcal<g*0.6&&s.since<6*3600e3;
+  const t=totals(todayStr()); const g=kGoal(todayStr()); const low=t.kcal>0&&t.kcal<g*0.6&&s.since<6*3600e3;
   const dayTxt=s.next.toDateString()===new Date().toDateString()?"hoy":"mañana";
   return `<div class="fastbox">⏱️ <b>En ayuno hace ${durTxt(s.since)}</b> · abrís tu ventana ${dayTxt} a las <b class="num">${hhmm(s.next)}</b> (faltan ${durTxt(s.left)})<div class="bar"><i style="width:${Math.min(100,s.since/s.fastLen*100)}%;background:var(--prot)"></i></div>${lastTxt}${low?`<p class="muted" style="margin:6px 0 0;font-size:12.5px">⚠️ Hoy comiste ${fmt(t.kcal)} de ${fmt(g)} kcal. El ayuno no es comer mucho menos: si seguís así seguido, podés perder músculo y sentirte mal.</p>`:""}<p class="muted" style="margin:6px 0 0;font-size:12.5px">Mientras tanto: agua, café solo, té, mate amargo. ¿Mareo? Agua con una pizca de sal.</p>${links}</div>`; }
 function openFastEnd(){ const s=fastState(); const base=s&&s.last?s.last:new Date(); const isY=base.toDateString()!==new Date().toDateString();
@@ -1581,8 +1629,18 @@ function renderBurn(){
     ${eat?`<p style="margin:10px 0 0;font-size:14px">Comiste <b class="num">${fmt(eat)}</b> kcal → ${bal<=0?`<b style="color:var(--green-ink)">déficit de ${fmt(-bal)} kcal</b>`:`<b style="color:var(--warn)">superávit de ${fmt(bal)} kcal</b>`}</p>`:""}
     <p class="muted" style="margin:6px 0 0;font-size:12.5px">Es una estimación. Tu tope ya tiene en cuenta tu actividad, así que no hace falta "comerte" lo que gastás.</p>`;
 }
-function calLabel(){return `No pasarme de ${fmt(+profile.kcal||2000)} kcal`;}
-function calOk(s){const k=totals(s).kcal,g=+profile.kcal||2000;return k>0&&k<=g;}
+/* ---------- Modo viaje: tope de mantenimiento (sin gym), mirado por semana; la rutina queda en pausa ---------- */
+function tripCfg(){ const t=profile.trip; return t&&t.from&&t.to?t:null; }
+function onTrip(ds){ const t=tripCfg(); return !!t&&ds>=t.from&&ds<=t.to; }
+// Factor de actividad SIN gimnasio, según cuánto caminás en el viaje (basal × factor).
+const TRIP_LVLS=[["mucho","🚶 Caminando mucho","12.000+ pasos: ciudad, turismo, excursiones",1.5],["normal","🙂 Normal","6.000 a 10.000 pasos",1.4],["tranqui","🏖️ Tranquilo","pileta, playa, auto: menos de 5.000 pasos",1.25]];
+function tripLvl(t){ t=t||tripCfg()||{}; return TRIP_LVLS.find(x=>x[0]===t.lvl)||TRIP_LVLS[0]; }
+function tripKcal(t){ const g=calcGoals(profile), base=+profile.kcal||2000, f=tripLvl(t)[3]; if(!g) return Math.round(base*f/1.35/10)*10;
+  return Math.max(base,Math.round(g.bmr*f/10)*10); }
+function kGoal(ds){ return onTrip(ds||current)?tripKcal():(+profile.kcal||2000); }
+function tripWeek(ds){ const t=tripCfg(); if(!t) return null; const a=mondayOf(ds)>t.from?mondayOf(ds):t.from; let k=0,n=0; for(let x=a;x<=ds;x=addDays(x,1)){ k+=totals(x).kcal; n++; } const b=Math.min(7,(()=>{let m=0; for(let x=a;x<=addDays(mondayOf(ds),6)&&x<=t.to;x=addDays(x,1)) m++; return m;})()); return {k,n,budget:tripKcal()*n,weekBudget:tripKcal()*b,from:a}; }
+function calLabel(){return onTrip(current)?`✈️ Viaje: no pasarme de ${fmt(tripKcal())} kcal (promedio de la semana)`:`No pasarme de ${fmt(+profile.kcal||2000)} kcal`;}
+function calOk(s){const k=totals(s).kcal; if(onTrip(s)){ const w=tripWeek(s); return k>0&&w.k<=w.budget; } const g=+profile.kcal||2000;return k>0&&k<=g;}
 function _oldCalOk(s){const k=totals(s).kcal,g=+profile.kcal||2000;return k>=g*0.9&&k<=g*1.1;}
 function onWeekday(t,s){if(t.date)return s===t.date;return !t.days||!t.days.length||t.days.length===7||t.days.includes(fromStr(s).getDay());}
 function dailyActive(s){return T.daily.filter(t=>t.created<=s&&(!t.removed||t.removed>s));}
@@ -1627,7 +1685,7 @@ function localKey(){return mode==="fb"&&fbUser?"cc-fb-"+fbUser.uid:"cc-data";}
 let _saveT=null; function saveLocalSoon(){clearTimeout(_saveT);_saveT=setTimeout(saveLocal,400);}
 function saveLocal(){ try{localStorage.setItem(localKey(),JSON.stringify({profile,days,T,favs,weeks,recipes,routine,workout,trains,fin,finMonths}))}catch(e){} }
 function persistDay(s){ if(remote()){const d=getDay(s);queueWrite("day-"+s,{type:"day",date:s,entries:clone(d.entries),water:d.water||0,done:clone(d.done||[]),steps:d.steps||0,bike:d.bike||0,act:d.act||0,...(d.close?{close:clone(d.close)}:{}),...dayExtras(d)});} else saveLocal(); }
-const APP_VER="v69"; const DAY_EXTRAS=["fastEnd","fastEndSet","event","wt"];
+const APP_VER="v71"; const DAY_EXTRAS=["fastEnd","fastEndSet","event","wt"];
 function dayExtras(d){ const o={}; for(const k of DAY_EXTRAS) if(d[k]!=null&&d[k]!=="") o[k]=clone(d[k]); return o; }
 function persistWeek(m){ if(remote()) queueWrite("week-"+m,{type:"week",monday:m,counts:clone(getWeek(m).counts)}); else saveLocal(); }
 function persistProfile(){ if(remote()) queueWrite("profile",{type:"profile",...clone(profile)}); else saveLocal(); }
@@ -1872,7 +1930,7 @@ function renderClose(){
 }
 
 /* ---------- Hoy en bloques (Bento) ---------- */
-const HOY_BLOCKS=[["cal","🔥 Calorías"],["ent","🏋️ Entreno"],["fin","💸 Finanzas"],["agua","💧 Agua"],["ayuno","⏳ Ayuno"],["pasos","🚶 Pasos"],["tareas","✅ Tareas del día"],["animo","🙂 ¿Cómo estás?"],["peso","⚖️ Pesaje"],["cierre","🌙 Cierre del día"],["dia","⭕ Progreso del día (anillo)"],["entdet","📋 Entreno en detalle (mover días)"]];
+const HOY_BLOCKS=[["cal","🔥 Calorías"],["ent","🏋️ Entreno"],["fin","💸 Finanzas"],["agua","💧 Agua"],["ayuno","⏳ Ayuno"],["pasos","🚶 Pasos"],["tareas","✅ Tareas del día"],["animo","🙂 ¿Cómo estás?"],["peso","⚖️ Pesaje"],["cierre","🌙 Cierre del día"],["ia","💬 Preguntale a la IA"],["dia","⭕ Progreso del día (anillo)"],["entdet","📋 Entreno en detalle (mover días)"]];
 const HOY_DEF_HIDE=["dia","entdet"];
 function hoyCfg(){ const h=profile.hoy||{}; const ids=HOY_BLOCKS.map(b=>b[0]); let order=(h.order||[]).filter(x=>ids.includes(x)); ids.forEach(x=>{if(!order.includes(x))order.push(x);}); return {order,hide:Array.isArray(h.hide)?h.hide:HOY_DEF_HIDE.slice()}; }
 function hoyVis(){ const c=hoyCfg(), o={}; HOY_BLOCKS.forEach(([k])=>o[k]=!c.hide.includes(k)); return o; }
@@ -1880,9 +1938,9 @@ function renderBento(){
   const c=hoyCfg(), V=hoyVis(), fut=current>todayStr(), isT=current===todayStr();
   document.querySelectorAll("#v-hoy [data-blk]").forEach(el=>{ const k=el.dataset.blk; el.style.order=10+c.order.indexOf(k); if(!V[k]) el.classList.add("blkoff"); else el.classList.remove("blkoff"); });
   // calorías
-  if(V.cal){ const t=totals(current), g=+profile.kcal||2000, pct=Math.min(1,t.kcal/g), over=t.kcal>g;
+  if(V.cal){ const t=totals(current), g=kGoal(current), pct=Math.min(1,t.kcal/g), over=t.kcal>g;
     $("blk-cal").innerHTML=`<div class="tl-row"><div class="tl-ring">${ringSvg(70,9,pct,over?"var(--warn)":"var(--ok)")}<span class="num">${r0(t.kcal/g*100)}%</span></div>
-      <div class="tl-main" role="button" tabindex="0" data-goto="calorias"><div class="tl-lab">Calorías · ${over?`te pasaste ${fmt(t.kcal-g)}`:`quedan ${fmt(g-t.kcal)}`}</div><div class="tl-big num">${fmt(t.kcal)} <small>/ ${fmt(g)}</small></div><div class="tl-sub num">P ${r0(t.p)} g · C ${r0(t.c)} g · G ${r0(t.f)} g</div></div>
+      <div class="tl-main" role="button" tabindex="0" data-goto="calorias"><div class="tl-lab">${onTrip(current)?"✈️ ":""}Calorías · ${over?`te pasaste ${fmt(t.kcal-g)}`:`quedan ${fmt(g-t.kcal)}`}</div><div class="tl-big num">${fmt(t.kcal)} <small>/ ${fmt(g)}</small></div><div class="tl-sub num">P ${r0(t.p)} g · C ${r0(t.c)} g · G ${r0(t.f)} g</div></div>
       ${fut?"":`<button class="tl-fab" data-quickadd="1" aria-label="Cargar comida">+</button>`}</div>`; }
   // entreno
   if(V.ent){ let lab="Entreno", big="Sin rutina", sub="Armá tu rutina", btn=`<button class="tl-btn" data-goto="entreno">Armar</button>`;
@@ -1914,6 +1972,7 @@ function renderBento(){
     $("blk-pasos").innerHTML=sg?`<div class="tl-lab tl-sp"><span>Pasos</span><span class="num">${fmt(st)} / ${fmt(sg)}</span></div><div class="bar" style="margin:8px 0 10px"><i style="width:${Math.min(100,st/sg*100)}%;background:var(--ok)"></i></div>
       ${fut?"":`<div class="steps-pair"><label class="sp"><input class="input num steps-in" id="stepsIn" type="text" inputmode="numeric" placeholder="0" value="${wk||""}" aria-label="Pasos caminados"><small>🚶 pasos</small></label><label class="sp"><input class="input num steps-in bike-in" id="bikeIn" type="text" inputmode="numeric" placeholder="0" value="${bk||""}" aria-label="Minutos de bicicleta fija"><small>🚴 bici</small></label></div>`}`
       :`<div class="tl-lab">Pasos</div><div class="tl-sub" style="margin:6px 0">Poné una meta de pasos en Ajustes</div><button class="tl-btn light" data-act="settings">Ajustes</button>`; }
+  if(V.ia) $("blk-ia").innerHTML=`<div class="tl-row"><div class="tl-main" role="button" tabindex="0" data-coach="general"><div class="tl-lab">💬 Preguntale a la IA</div><div class="tl-sub">Responde con Holway, Couceiro, FitGeneration y Jeff Nippard, mirando tus datos</div></div><button class="tl-btn" data-coach="general" style="margin:0;padding:0 14px">Preguntar</button></div>`;
   // ánimo
   if(V.animo){ const cl=days[current]&&days[current].close; const mo=cl&&cl.mood||0;
     $("blk-animo").innerHTML=`<span class="tl-mood-q">¿Cómo estás?</span><div class="tl-moods">${MOODS.map(([k,e,l])=>`<button class="${mo===k?"on":""}" data-tmood="${k}" ${fut?"disabled":""} aria-label="${l}" title="${l}"><span>${e}</span><small>${l}</small></button>`).join("")}</div>`; }
@@ -1929,7 +1988,7 @@ function openHoyEdit(){
 let hoyEditDraw=null;
 function hoySave(h){ profile.hoy=h; persistProfile(); if(hoyEditDraw) hoyEditDraw(); render(); }
 function renderHoy(){
-  renderBento(); renderEvPend();
+  renderBento(); renderEvPend(); renderTripBan();
   renderFinTip(); renderClose(); renderWeigh(); renderWeekCard();
   const tipEl=$("sumTip"); const td=fromStr(todayStr());
   if(current===todayStr()&&(td.getDay()===1||td.getDate()===1)){
@@ -1943,7 +2002,7 @@ function renderHoy(){
     <div><h2>${current===todayStr()?"Tu día de hoy":fut?(current===addDays(todayStr(),1)?"Mañana":"Ese día"):"Tu día"}</h2><p>${msg}</p></div>`;
   const ts=dailyOn(current); const done=new Set((days[current]&&days[current].done)||[]);
   $("dailyCount").textContent=`${sc.done} de ${sc.total}`;
-  const t=totals(current); const g=+profile.kcal||2000; const ok=calOk(current);
+  const t=totals(current); const g=kGoal(current); const ok=calOk(current);
   const calTxt=t.kcal===0?"Registrá tus comidas del día":ok?`Margen: ${fmt(g-t.kcal)} kcal · proteína ${r0(t.p)}/${r0(profile.protein)} g`:`Te pasaste ${fmt(t.kcal-g)} kcal del tope`;
   const HB=hoyVis(); let html=HB.cal?"":fut?`<div class="task"><span class="check auto" aria-hidden="true">${TICK}</span><span class="tname">${calLabel()}<span class="tmeta">Se tacha sola si no te pasás</span></span></div>`:`<div class="cal-task" role="button" tabindex="0" data-goto="calorias">
       <span class="check auto${ok?" on":""}" aria-hidden="true">${TICK}</span>
@@ -1995,7 +2054,7 @@ function renderHoy(){
 /* ---- CALORÍAS ---- */
 function renderCal(){ renderSummary(); renderProtHelp(); renderBurn(); renderTips(); renderBalance(); render8020(); renderMeals(); renderWater(); renderWeekChart(); }
 function renderSummary(){
-  const t=totals(current); const goal=+profile.kcal||2000;
+  const t=totals(current); const goal=kGoal(current);
   const ratio=Math.min(t.kcal/goal,1); const C=364.4;
   const ring=$("ring"); ring.style.strokeDashoffset=C*(1-ratio);
   ring.style.stroke=t.kcal>goal?"var(--warn)":"var(--green)";
@@ -2064,7 +2123,7 @@ function renderWater(){
   $("glasses").innerHTML=Array.from({length:Math.max(n,w)},(_,i)=>`<button class="glass${i<w?" on":""}" data-water="+1" aria-label="Sumar un vaso"></button>`).join("")+`<button class="glass wminus" data-water="-1" ${w?"":"disabled"} aria-label="Sacar un vaso">−</button>`;
 }
 function renderWeekChart(){
-  const goal=+profile.kcal||2000; const list=[];
+  const goal=kGoal(current); const list=[];
   for(let i=6;i>=0;i--){const s=addDays(current,-i);list.push({s,k:totals(s).kcal});}
   const withData=list.filter(x=>x.k>0);
   const avg=withData.length?withData.reduce((a,x)=>a+x.k,0)/withData.length:0;
@@ -3097,6 +3156,13 @@ $("backdrop").onclick=closeSheet;
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("sheet").hidden) closeSheet();});
 // botones dentro de la ventanita: alternativas de ejercicios y ajustes 80/20
 $("sheet").addEventListener("click",e=>{
+  { const tl=e.target.closest("[data-triplvl]"); if(tl){ tripLvlSel=tl.dataset.triplvl; document.querySelectorAll("#trLvl .chip").forEach(c=>c.classList.toggle("on",c===tl)); const L=tripLvl({lvl:tripLvlSel}); if($("trLvlTxt")) $("trLvlTxt").textContent=L[2]; if($("trK")) $("trK").textContent=fmt(tripKcal({lvl:tripLvlSel}))+" kcal/día"; e.stopPropagation(); return; } }
+  { if(e.target.closest("[data-tripopen]")){ e.stopPropagation(); openTrip(); return; }
+    if(e.target.closest("[data-tripsave]")){ const a=$("trFrom").value, b=$("trTo").value; if(!a||!b||b<a){ toast("Revisá las fechas"); e.stopPropagation(); return; } profile.trip={from:a,to:b,lvl:tripLvlSel}; persistProfile(); closeSheet(); render(); toast("✈️ Modo viaje activado"); e.stopPropagation(); return; }
+    if(e.target.closest("[data-tripend]")){ const t=tripCfg(); if(t){ const y=addDays(todayStr(),-1); if(t.from>y) delete profile.trip; else profile.trip={...t,to:y<t.to?y:t.to}; } persistProfile(); closeSheet(); render(); toast("Bienvenido de vuelta 💪"); e.stopPropagation(); return; }
+    const rd=e.target.closest("[data-rescday]"); if(rd){ const id=rd.dataset.rescday; rescSel=rescSel.includes(id)?rescSel.filter(x=>x!==id):[...rescSel,id]; rd.classList.toggle("on"); if(rescDraw) rescDraw(); e.stopPropagation(); return; }
+    if(e.target.closest("[data-rescgo]")){ e.stopPropagation(); startRescue(); return; }
+    if(e.target.closest("[data-rescue]")){ e.stopPropagation(); openRescue(); return; } }
   { const tsb=e.target.closest("[data-themeset]"); if(tsb){ try{localStorage.setItem("cc-theme",tsb.dataset.themeset);}catch(_){} themeApply(); const sg=$("themeSeg"); if(sg) sg.innerHTML=themeSegHtml(); e.stopPropagation(); return; }
     if(e.target.closest("[data-hoyedit2]")){ e.stopPropagation(); openHoyEdit(); return; } }
   { const ht=e.target.closest("[data-hoytog]"); if(ht){ const c=hoyCfg(), k=ht.dataset.hoytog; const hide=c.hide.includes(k)?c.hide.filter(x=>x!==k):[...c.hide,k]; hoySave({order:c.order,hide}); e.stopPropagation(); return; }
@@ -3777,7 +3843,7 @@ function coachContext(){ const t=todayStr(); const out=[];
   out.push(workout.days.length?"Su rutina: "+workout.days.map(d=>`${d.name}${d.wdays&&d.wdays.length?" ("+daysLabel(d.wdays)+")":""}: ${d.exercises.map(e=>e.name+" "+tgt(e)).join(", ")}`).join(" | "):"No tiene rutina armada.");
   const st=[]; for(const k of new Set(ds.flatMap(d=>(trains[d].ex||[]).map(e=>e.key)))){ const ex=(trains[ds[0]].ex||[]).find(e=>e.key===k); if(!ex) continue; const sg=progSug(ex,lastFor(k,addDays(t,1))); if(sg&&sg.stall) st.push(ex.name); } if(st.length) out.push("Ejercicios estancados: "+st.join(", "));
   let n=0,k=0,p=0; for(let i=1;i<=7;i++){ const T=totals(addDays(t,-i)); if(T.kcal>=500){n++;k+=T.kcal;p+=T.p;} }
-  out.push(`Objetivo: ${profile.goal||"mantener"}. Tope ${profile.kcal||"?"} kcal, meta de proteína ${profile.protein||"?"} g.${n?` Últimos 7 días: ${n} días cargados, promedio ${r0(k/n)} kcal y ${r0(p/n)} g de proteína.`:""}`);
+  out.push(`${onTrip(todayStr())?`Está de VIAJE hasta el ${tripCfg().to}: tope de mantenimiento ${tripKcal()} kcal/día mirado por semana, rutina en pausa. `:""}Objetivo: ${profile.goal||"mantener"}. Tope ${profile.kcal||"?"} kcal, meta de proteína ${profile.protein||"?"} g.${n?` Últimos 7 días: ${n} días cargados, promedio ${r0(k/n)} kcal y ${r0(p/n)} g de proteína.`:""}`);
   const T0=totals(t); if(T0.kcal) out.push(`Hoy lleva ${r0(T0.kcal)} kcal y ${r0(T0.p)} g de proteína.`);
   if(profile.weight) out.push(`Peso ${profile.weight} kg, altura ${profile.height||"?"} cm, edad ${profile.age||"?"}.`);
   if(fastCfg()) out.push(`Hace ayuno ${profile.fast.scheme}.`);
@@ -3786,7 +3852,7 @@ function coachDraw(){ const el=$("coachMsgs"); if(!el) return; const h=coachHist
   el.innerHTML=(h.length?h.map(m=>`<div class="cmsg ${m.r==="u"?"me":"ai"}">${esc(m.t).replace(/\n/g,"<br>")}</div>`).join(""):`<p class="muted" style="margin:0;font-size:13.5px">Preguntame lo que quieras sobre tu entrenamiento o tu comida. Respondo con lo que dicen Holway, Couceiro, FitGeneration y Jeff Nippard, mirando tus entrenos, tu rutina, tus lesiones y lo que comés.</p>`)
     +(coachLoading?`<div class="cmsg ai"><span class="spinner"></span>Pensando…</div>`:"");
   el.scrollTop=el.scrollHeight; }
-function openCoach(topic){ const sug=topic==="comida"?["¿Qué ceno hoy para llegar a la proteína?","¿Qué como antes de entrenar?","¿La fruta engorda a la noche?","¿Cómo hago el 80/20 sin pasarme?"]
+function openCoach(topic){ const sug=topic==="general"?["¿Cómo vengo esta semana?","¿Qué ceno hoy para llegar a la proteína?","¿Cómo me fue en el último entreno?","¿Qué hago si esta semana no llego a entrenar 4 días?"]:topic==="comida"?["¿Qué ceno hoy para llegar a la proteína?","¿Qué como antes de entrenar?","¿La fruta engorda a la noche?","¿Cómo hago el 80/20 sin pasarme?"]
     :["¿Cómo me fue en el último entreno?","¿Qué tengo que mejorar para progresar?","¿Qué cambio si me duele la lumbar?","¿Cuántas series de pecho hago por semana?"];
   openSheet("💬 Preguntale a la IA",`<div id="coachMsgs" class="coachbox"></div>
     <div class="chips" id="coachSug" style="margin:8px 0 6px">${sug.map(q=>`<button class="chip" data-coachq="${esc(q)}">${esc(q)}</button>`).join("")}</div>
@@ -3833,13 +3899,13 @@ function sessionStats(s){
 }
 const TRAIN_SINCE = "2026-11-26";
 function hasSchedule(){return workout.days.some(d=>d.wdays&&d.wdays.length);}
-function baseSched(s){const wd=fromStr(s).getDay();return workout.days.find(d=>d.wdays&&d.wdays.includes(wd))||null;}
+function baseSched(s){if(onTrip(s)) return null; const wd=fromStr(s).getDay();return workout.days.find(d=>d.wdays&&d.wdays.includes(wd))||null;}
 function moves(){return workout.moves||(workout.moves={});}
 function incomingMove(s){for(const [from,to] of Object.entries(moves())) if(to===s){const d=baseSched(from); if(d) return {from,day:d};} return null;}
 function routineOrder(){ const k=d=>d.wdays&&d.wdays.length?Math.min(...d.wdays.map(w=>(w+6)%7)):9; return [...workout.days].sort((a,b)=>k(a)-k(b)); }
 function weekDoneIds(s){ // rutinas que ya hiciste esta semana (lun–dom) antes del día s
   const ids=new Set(); const m=mondayOf(s);
-  for(let x=m;x<s;x=addDays(x,1)){ if(trainOwn(x)) ids.add(trains[x].dayId); const a=autoFrom(x); if(a&&trains[a]) ids.add(trains[a].dayId); }
+  for(let x=m;x<s;x=addDays(x,1)){ if(trainOwn(x)){ ids.add(trains[x].dayId); (trains[x].rescue||[]).forEach(i=>ids.add(i)); } const a=autoFrom(x); if(a&&trains[a]) ids.add(trains[a].dayId); }
   return ids; }
 function suggestFor(s){ const nat=baseSched(s); const done=weekDoneIds(s); if(nat&&!done.has(nat.id)) return nat; return routineOrder().find(d=>!done.has(d.id))||nat; }
 function scheduledDay(s){ if(moves()[s]) return null; if(incomingMove(s)||baseSched(s)) return suggestFor(s); return null; }
@@ -3902,13 +3968,13 @@ function renderTrainSession(){
     }
     if(!pick){
       el.innerHTML=`<section class="card"><div class="card-head"><h2>${current===t?"Hoy descansás 😴":"Ese día era de descanso 😴"}</h2></div>
-        <p class="muted" style="margin:0 0 10px">Según tus días fijos, ${current===t?"hoy":"ese día"} no te toca entrenar. Si igual querés entrenar, elegí cuál:</p>
+        ${onTrip(current)?`<p style="margin:0 0 10px">✈️ Estás de viaje: la rutina está en pausa y no perdés rachas.</p>`:rescueHint()}<p class="muted" style="margin:0 0 10px">Según tus días fijos, ${current===t?"hoy":"ese día"} no te toca entrenar. Si igual querés entrenar, elegí cuál:</p>
         <div class="chips">${workout.days.map(d=>`<button class="chip" data-pickday="${d.id}">${esc(d.name)}${d.wdays&&d.wdays.length?` · ${esc(daysLabel(d.wdays))}`:""}</button>`).join("")}</div>
         <button class="link" data-opensched="1">Cambiar mis días fijos</button></section>`;
       return;
     }
     el.innerHTML=`<section class="card"><div class="card-head"><h2>${current===t?"Hoy toca":"Entrenamiento de este día"}</h2>${sched?`<button class="link" data-opensched="1" style="font-size:13px">📅 Días fijos</button>`:""}</div>
-      <div class="chips">${workout.days.map(d=>`<button class="chip${d.id===pick.id?" on":""}" data-pickday="${d.id}">${esc(d.name)}${nd&&d.id===nd.id?(sched?" · sugerida":" · sigue"):""}</button>`).join("")}</div>
+      ${rescueHint()}<div class="chips">${workout.days.map(d=>`<button class="chip${d.id===pick.id?" on":""}" data-pickday="${d.id}">${esc(d.name)}${nd&&d.id===nd.id?(sched?" · sugerida":" · sigue"):""}</button>`).join("")}</div>
       ${sched?`<p class="muted" style="margin:-2px 0 10px;font-size:12.5px">Elegí la que quieras: la que hagas cuenta como el entreno de ${current===t?"hoy":"ese día"}. Te sugiero la que todavía no hiciste esta semana.</p>`:""}
       <p class="muted" style="margin:0 0 12px">${pick.exercises.length?esc(pick.exercises.map(e=>e.name).join(" · ")):"Este día todavía no tiene ejercicios: podés sumarlos en Mi rutina o durante el entrenamiento."}</p>
       <button class="btn" data-startday="${pick.id}">Empezar ${esc(pick.name)}</button>${incomingMove(current)?`<p class="muted" style="margin:8px 0 0;font-size:13px">↪️ Movido del ${esc(dShort(incomingMove(current).from))}. <button class="link" data-unmove="${incomingMove(current).from}">Deshacer</button></p>`:""}${baseSched(current)&&current<=addDays(todayStr(),1)?moveBlock(current):""}</section>`;
@@ -4014,6 +4080,8 @@ function renderRoutineCard(){
       :`<p class="muted">Creá los días de tu rutina (por ejemplo "Pecho y tríceps") y adentro sus ejercicios con series y repes.</p>`}
     ${isOwnerUser&&workout.tpl!==TPL_V&&workout.days.some(d=>d.exercises.length)?`<div class="tip card" style="margin:12px 0 0"><span class="tip-ic">📋</span><p>Tenés una rutina armada de 3 días (Pecho y tríceps · Piernas y hombro · Espalda y bíceps). <button class="link" data-loadtpl="1">Reemplazar la actual por esa</button></p></div>`:""}
     <button class="add-btn" data-rtopen="1" style="margin-top:12px">📋 Armá tu rutina: objetivo, días y tiempo (55 min, 1 h, 1 h 30…)</button>
+    ${workout.days.length>1?`<button class="add-btn" data-rescue="1" style="margin-top:8px">🛟 Día de rescate (si esta semana no llegás a todos tus días)</button>`:""}
+    <button class="add-btn" data-tripopen="1" style="margin-top:8px">✈️ ${tripCfg()&&tripCfg().to>=todayStr()?`Modo viaje: ${esc(dShort(tripCfg().from))} al ${esc(dShort(tripCfg().to))}`:"Modo viaje (pausa la rutina y pasa a mantenimiento)"}</button>
     <button class="add-btn" data-injopen="1" style="margin-top:8px">🩹 ${injList().length||(profile.inj&&profile.inj.note)?"Lesiones: "+esc([...injList().map(x=>injShort(x)),(profile.inj&&profile.inj.note)||""].filter(Boolean).join(", ")):"Cargar lesiones o dolores"}</button>
     ${workout.days.length?`<button class="add-btn" data-opensched="1" style="margin-top:12px">📅 ${hasSchedule()?"Cambiar días fijos":"Asignar días fijos de la semana (opcional)"}</button>`:""}
     <form class="new-row" id="newDay"><input class="input" id="newDayName" placeholder="Nuevo día: ej. Full body" maxlength="40"><button class="btn" type="submit">+ Día</button></form>`;
@@ -4214,7 +4282,7 @@ function protCombos(target,budget){
 function defaultProtMeal(){ if(current!==todayStr()) return "almuerzo"; const h=new Date().getHours(); return h<11?"desayuno":h<17?"almuerzo":"cena"; }
 function renderProtHelp(){
   const el=$("protHelp"); if(!el) return;
-  const t=totals(current); const goalP=+profile.protein||0; const R=goalP-t.p; const M=(+profile.kcal||2000)-t.kcal;
+  const t=totals(current); const goalP=+profile.protein||0; const R=goalP-t.p; const M=kGoal(current)-t.kcal;
   if(!goalP||R<5||current>todayStr()){el.hidden=true;return;}
   el.hidden=false;
   if(!protMeal) protMeal=defaultProtMeal();
@@ -4561,6 +4629,7 @@ function openSettings(){
     <div class="section-label" style="margin-top:0">Apariencia</div>
     <div class="themeseg" id="themeSeg">${themeSegHtml()}</div>
     <button class="btn ghost" data-hoyedit2="1" style="margin:10px 0 6px">✏️ Personalizar recuadros de Hoy</button>
+    <button class="btn ghost" data-tripopen="1" style="margin:0 0 6px">✈️ Modo viaje${tripCfg()&&tripCfg().to>=todayStr()?` (hasta el ${esc(dShort(tripCfg().to))})`:""}</button>
     <p class="muted" style="margin:0 0 14px;font-size:12px">Versión de la app: <b>${APP_VER}</b></p>
     <p class="muted" style="margin:0 0 12px">Uso el mismo método que usan los nutricionistas: la fórmula <b>Mifflin-St Jeor</b> (la más precisa en adultos según la Academia de Nutrición y Dietética de EE.UU.) o, si cargás tu % de grasa, <b>Katch-McArdle</b>. Después multiplico por tu nivel de actividad y aplico el déficit o superávit. Es una estimación (±10%): si en 3–4 semanas tu peso promedio no se mueve como esperás, ajustá el tope 100–150 kcal.</p>
     <div class="section-label" style="margin-top:0">Sexo</div>
@@ -4777,6 +4846,8 @@ document.addEventListener("click",e=>{
   const gb=e.target.closest("[data-gusto]"); if(gb){ const d=days[current]; const en=d&&d.entries.find(x=>x.id===gb.dataset.gusto); if(en){ en.g=!isGusto(en); persistDay(current); render(); } return; }
   const g=e.target.closest("[data-goto]"); if(g){if(g.dataset.goto==="semana")weekCur=mondayOf(current);setView(g.dataset.goto);return;}
   if(e.target.closest("[data-hoyedit]")){openHoyEdit();return;}
+  if(e.target.closest("[data-tripopen]")){openTrip();return;}
+  if(e.target.closest("[data-rescue]")){openRescue();return;}
   { const ok=e.target.closest("[data-evok]"); if(ok){const box=ok.closest(".evbtns"), inEl=box&&box.querySelector("[data-evkin]"); const v=inEl?+String(inEl.value).replace(/\D/g,""):0; if(inEl&&!(v>0)){toast("Poné las calorías aproximadas");inEl.focus();return;} evConfirm(ok.dataset.evok,v);return;} const no=e.target.closest("[data-evno]"); if(no){const d=getDay(no.dataset.evno); if(d.event) d.event.done=true; persistDay(no.dataset.evno); render(); toast("Listo, no lo sumo");return;} }
   const mdb=e.target.closest("[data-tmood]"); if(mdb){const d=getDay(current), v=+mdb.dataset.tmood, c=d.close||{note:""}; c.mood=c.mood===v?0:v; d.close=c; persistDay(current); renderBento(); renderClose(); return;}
   if(e.target.closest("[data-gofinadd]")){setView("finanzas");setTimeout(()=>{const fa=$("finAdd");if(fa)fa.scrollIntoView({behavior:"smooth",block:"start"});},80);return;}
