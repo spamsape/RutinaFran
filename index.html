@@ -1079,6 +1079,15 @@ for(const a of [
  ["Hamburguesa de pollo (pata y muslo, sin piel)",125,19.5,0,5,"hamburguesa pollo pata muslo sin piel medallon magra"],
 ]){ const [name,kc,pp,cc,ff,kw]=a;
   FOODS.push({name,cat:"proteina",kcal:kc,p:pp,c:cc,f:ff,portion:"1 hamburguesa mediana (100 g en crudo)",pg:100,unit:"g",ug:100,u:["hamburguesa","hamburguesas"],pkg:0,note:"peso en crudo; cocinada a la plancha sin aceite",kw,bake:true}); }
+/* Papas con crema / gratinadas (valores típicos de recetas caseras y de rotisería, aprox.) */
+for(const a of [
+ ["Papas a la crema gratinadas (caseras)","comida",150,4.5,13,9,200,"papas crema gratinadas gratin horno casero"],
+ ["Papas gratinadas con crema y queso (rotisería)","comida",170,6,13,10.5,200,"papas crema queso gratinadas gratin rotiseria"],
+ ["Papas fritas a la crema (con salsa de crema y queso)","comida",260,5,25,15.5,200,"papas fritas crema salsa queso bar"],
+ ["Papas fritas con cheddar y panceta","comida",300,8,28,17.5,250,"papas fritas cheddar panceta bacon bar"],
+ ["Papas noisette / duquesas","comida",210,4,25,10.5,150,"papas noisette duquesa croquetas"],
+]){ const [name,cat,kc,pp,cc,ff,g,kw]=a;
+  FOODS.push({name,cat,kcal:kc,p:pp,c:cc,f:ff,portion:`1 porción mediana (${g} g)`,pg:g,unit:"g",ug:g,u:["porción","porciones"],pkg:0,note:"aprox.",kw,bake:true}); }
 for(const a of [["Ananá fizz","bebida",60,0,14,0,"1 copa (150 ml)",150,"navidad fiestas brindis anana"],["Clericó","bebida",80,0.2,12,0,"1 vaso (200 ml)",200,"navidad fiestas vino frutas"]])
   FOODS.push({name:a[0],cat:a[1],kcal:a[2],p:a[3],c:a[4],f:a[5],portion:a[6],pg:a[7],unit:"ml",kw:a[8],note:"aprox."});
 
@@ -1685,7 +1694,7 @@ function localKey(){return mode==="fb"&&fbUser?"cc-fb-"+fbUser.uid:"cc-data";}
 let _saveT=null; function saveLocalSoon(){clearTimeout(_saveT);_saveT=setTimeout(saveLocal,400);}
 function saveLocal(){ try{localStorage.setItem(localKey(),JSON.stringify({profile,days,T,favs,weeks,recipes,routine,workout,trains,fin,finMonths}))}catch(e){} }
 function persistDay(s){ if(remote()){const d=getDay(s);queueWrite("day-"+s,{type:"day",date:s,entries:clone(d.entries),water:d.water||0,done:clone(d.done||[]),steps:d.steps||0,bike:d.bike||0,act:d.act||0,...(d.close?{close:clone(d.close)}:{}),...dayExtras(d)});} else saveLocal(); }
-const APP_VER="v71"; const DAY_EXTRAS=["fastEnd","fastEndSet","event","wt"];
+const APP_VER="v72"; const DAY_EXTRAS=["fastEnd","fastEndSet","event","wt"];
 function dayExtras(d){ const o={}; for(const k of DAY_EXTRAS) if(d[k]!=null&&d[k]!=="") o[k]=clone(d[k]); return o; }
 function persistWeek(m){ if(remote()) queueWrite("week-"+m,{type:"week",monday:m,counts:clone(getWeek(m).counts)}); else saveLocal(); }
 function persistProfile(){ if(remote()) queueWrite("profile",{type:"profile",...clone(profile)}); else saveLocal(); }
